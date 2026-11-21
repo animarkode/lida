@@ -20,7 +20,7 @@ class LocalizationTest {
     @Test
     fun english_isDefault() {
         assertEquals("Save", inLocale("en").getString(R.string.save))
-        assertEquals("+1 episode", inLocale("en").getString(R.string.increment_episode))
+        assertEquals("Start E1", inLocale("en").getString(R.string.start_episode))
         // A language we don't ship falls back to English.
         assertEquals("Save", inLocale("de").getString(R.string.save))
     }
@@ -28,12 +28,12 @@ class LocalizationTest {
     @Test
     fun ukrainian() {
         assertEquals("Зберегти", inLocale("uk").getString(R.string.save))
-        assertEquals("+1 епізод", inLocale("uk").getString(R.string.increment_episode))
+        assertEquals("Почати з E1", inLocale("uk").getString(R.string.start_episode))
     }
 
     @Test
     fun polish() {
         assertEquals("Zapisz", inLocale("pl").getString(R.string.save))
-        assertEquals("+1 odcinek", inLocale("pl").getString(R.string.increment_episode))
+        assertEquals("Zacznij od E1", inLocale("pl").getString(R.string.start_episode))
     }
 }

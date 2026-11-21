@@ -1,22 +1,38 @@
 package com.animarkode.lida.ui.components
 
+import android.text.format.DateUtils
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.animarkode.lida.R
 import com.animarkode.lida.data.model.Kind
+import com.animarkode.lida.data.model.Status
 import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.ui.theme.numberMedium
+import com.animarkode.lida.ui.theme.numberSmall
 
 @Composable
 fun WatchItemCard(
@@ -25,21 +41,59 @@ fun WatchItemCard(
     onIncrement: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(item.title, style = MaterialTheme.typography.titleMedium)
-                progressText(item)?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+    Card(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    item.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    metaText(item),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            if (item.kind == Kind.SERIES) {
-                FilledTonalButton(onClick = onIncrement) {
-                    Text(stringResource(R.string.increment_episode))
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (item.kind == Kind.SERIES && item.episode != null) {
+                    Text(
+                        stringResource(R.string.season_episode, item.season ?: 1, item.episode),
+                        style = MaterialTheme.typography.numberMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                item.timestamp?.let { TimecodeChip(it) }
+                if (item.status == Status.FINISHED && item.rating != null) {
+                    RatingStars(item.rating)
+                }
+                Spacer(Modifier.weight(1f))
+                if (item.kind == Kind.SERIES && item.status == Status.WATCHING) {
+                    FilledTonalButton(
+                        onClick = onIncrement,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 16.dp),
+                    ) {
+                        Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.size(6.dp))
+                        Text(
+                            if (item.episode != null) {
+                                stringResource(R.string.watched_episode, item.episode)
+                            } else {
+                                stringResource(R.string.start_episode)
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -47,11 +101,42 @@ fun WatchItemCard(
 }
 
 @Composable
-private fun progressText(item: WatchItem): String? {
-    val episode = if (item.kind == Kind.SERIES && item.episode != null) {
-        stringResource(R.string.season_episode, item.season ?: 1, item.episode)
-    } else {
-        null
+private fun TimecodeChip(timestamp: String) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = androidx.compose.ui.graphics.Color.Transparent,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier.heightIn(min = 28.dp).padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_schedule),
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                timestamp,
+                style = MaterialTheme.typography.numberSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
-    return listOfNotNull(episode, item.timestamp).joinToString("  ·  ").ifEmpty { null }
+}
+
+/** "Series · Platform · 2 days ago"; a missing platform is omitted. */
+@Composable
+private fun metaText(item: WatchItem): String {
+    val kind = stringResource(if (item.kind == Kind.SERIES) R.string.kind_series else R.string.kind_movie)
+    val whenText = remember(item.updatedAt) {
+        DateUtils.getRelativeTimeSpanString(
+            item.updatedAt,
+            System.currentTimeMillis(),
+            DateUtils.MINUTE_IN_MILLIS,
+        ).toString()
+    }
+    return listOfNotNull(kind, item.platform?.takeIf { it.isNotBlank() }, whenText).joinToString(" · ")
 }

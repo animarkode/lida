@@ -1,11 +1,20 @@
 <resources>
     <string name="app_name">Ліда</string>
-    <string name="list_title">Ліда</string>
-    <string name="add">Додати</string>
+    <string name="library_title">Бібліотека</string>
+    <string name="filter_watching">Дивлюсь</string>
+    <string name="filter_planned">У планах</string>
+    <string name="filter_finished">Переглянуто</string>
+    <string name="add_title">Додати назву</string>
+    <string name="empty_title">Тут поки порожньо</string>
+    <string name="empty_hint">Додай фільм або серіал, щоб пам\'ятати, де ти зупинився.</string>
+    <string name="empty_filter_watching">Зараз нічого не дивишся.</string>
+    <string name="empty_filter_planned">Нічого не заплановано.</string>
+    <string name="empty_filter_finished">Ще нічого не переглянуто.</string>
+    <string name="watched_episode">Переглянуто E%1$d</string>
+    <string name="start_episode">Почати з E1</string>
+    <string name="rated_stars">Оцінка: %1$d з 5</string>
     <string name="back">Назад</string>
-    <string name="increment_episode">+1 епізод</string>
     <string name="season_episode">S%1$d · E%2$d</string>
-    <string name="empty_list">Тут з\'являться фільми й серіали. Натисни «+», щоб додати перший</string>
     <string name="edit_title_new">Новий запис</string>
     <string name="edit_title_existing">Редагування</string>
     <string name="field_title">Назва</string>

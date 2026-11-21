@@ -1,6 +1,7 @@
 package com.animarkode.lida.feature.list
 
 import com.animarkode.lida.data.model.Kind
+import com.animarkode.lida.data.model.Status
 import com.animarkode.lida.data.model.WatchItem
 import com.animarkode.lida.testing.FakeWatchRepository
 import com.animarkode.lida.testing.MainDispatcherRule
@@ -54,5 +55,61 @@ class ListViewModelTest {
 
         assertTrue(vm.uiState.value.items.isEmpty())
         assertFalse(vm.uiState.value.isLoading)
+    }
+
+    private val mixed = listOf(
+        WatchItem(title = "A", kind = Kind.SERIES, status = Status.WATCHING, updatedAt = 1),
+        WatchItem(title = "B", kind = Kind.MOVIE, status = Status.WATCHING, updatedAt = 2),
+        WatchItem(title = "C", kind = Kind.MOVIE, status = Status.PLANNED, updatedAt = 3),
+        WatchItem(title = "D", kind = Kind.MOVIE, status = Status.FINISHED, updatedAt = 4),
+    )
+
+    @Test
+    fun defaultFilter_isWatching_andItemsAreFiltered() = runTest {
+        val vm = ListViewModel(FakeWatchRepository(mixed))
+        vm.subscribe(backgroundScope)
+
+        assertEquals(Status.WATCHING, vm.uiState.value.filter)
+        assertEquals(listOf("B", "A"), vm.uiState.value.items.map { it.title })
+    }
+
+    @Test
+    fun onFilterChange_switchesItems() = runTest {
+        val vm = ListViewModel(FakeWatchRepository(mixed))
+        vm.subscribe(backgroundScope)
+
+        vm.onFilterChange(Status.FINISHED)
+
+        assertEquals(Status.FINISHED, vm.uiState.value.filter)
+        assertEquals(listOf("D"), vm.uiState.value.items.map { it.title })
+    }
+
+    @Test
+    fun counts_arePerStatus_regardlessOfFilter() = runTest {
+        val vm = ListViewModel(FakeWatchRepository(mixed))
+        vm.subscribe(backgroundScope)
+        vm.onFilterChange(Status.PLANNED)
+
+        assertEquals(
+            mapOf(Status.WATCHING to 2, Status.PLANNED to 1, Status.FINISHED to 1),
+            vm.uiState.value.counts,
+        )
+    }
+
+    @Test
+    fun isEmptyLibrary_trueOnlyWhenNoItemsAtAll() = runTest {
+        val empty = ListViewModel(FakeWatchRepository())
+        empty.subscribe(backgroundScope)
+        assertTrue(empty.uiState.value.isEmptyLibrary)
+
+        val full = ListViewModel(FakeWatchRepository(mixed))
+        full.subscribe(backgroundScope)
+        full.onFilterChange(Status.FINISHED)
+        assertFalse(full.uiState.value.isEmptyLibrary)
+    }
+
+    @Test
+    fun isEmptyLibrary_falseWhileLoading() {
+        assertFalse(ListViewModel(FakeWatchRepository()).uiState.value.isEmptyLibrary)
     }
 }

@@ -23,7 +23,7 @@ class AppNavHostTest {
 
     @Test
     fun doubleTapBack_onEditScreen_returnsToList() {
-        composeRule.onNodeWithContentDescription(str(R.string.add)).performClick()
+        composeRule.onNodeWithText(str(R.string.add_title)).performClick()
         composeRule.onNodeWithText(str(R.string.edit_title_new)).assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription(str(R.string.back)).performTouchInput {
@@ -31,6 +31,6 @@ class AppNavHostTest {
             click()
         }
 
-        composeRule.onNodeWithText(str(R.string.list_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.library_title)).assertIsDisplayed()
     }
 }
