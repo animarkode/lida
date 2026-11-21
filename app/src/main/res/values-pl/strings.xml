@@ -25,7 +25,6 @@
     <string name="field_season">Sezon</string>
     <string name="field_episode">Odcinek</string>
     <string name="save">Zapisz</string>
-    <string name="delete">Usuń</string>
     <string name="error_title">Podaj tytuł</string>
     <string name="label_type">Typ</string>
     <string name="label_status">Status</string>
@@ -49,4 +48,19 @@
     <string name="time_shift_plus_30s">+30 s</string>
     <string name="time_shift_plus_1m">+1 min</string>
     <string name="time_shift_plus_5m">+5 min</string>
+    <string name="field_platform">Platforma</string>
+    <string name="platform_hint">Gdzie oglądasz</string>
+    <string name="error_platform">Podaj platformę</string>
+    <string name="required_label">%1$s*</string>
+    <string name="label_rating">Ocena</string>
+    <string name="rate_stars">Oceń na %1$d z 5</string>
+    <string name="field_notes">Notatki</string>
+    <string name="notes_hint">Cokolwiek do zapamiętania</string>
+    <string name="delete_entry">Usuń wpis</string>
+    <plurals name="fix_fields_to_save">
+        <item quantity="one">Popraw %d pole, aby zapisać</item>
+        <item quantity="few">Popraw %d pola, aby zapisać</item>
+        <item quantity="many">Popraw %d pól, aby zapisać</item>
+        <item quantity="other">Popraw %d pola, aby zapisać</item>
+    </plurals>
 </resources>

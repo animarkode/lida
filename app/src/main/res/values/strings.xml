@@ -25,7 +25,6 @@
     <string name="field_season">Season</string>
     <string name="field_episode">Episode</string>
     <string name="save">Save</string>
-    <string name="delete">Delete</string>
     <string name="error_title">Enter a title</string>
     <string name="label_type">Type</string>
     <string name="label_status">Status</string>
@@ -49,4 +48,17 @@
     <string name="time_shift_plus_30s">+30s</string>
     <string name="time_shift_plus_1m">+1m</string>
     <string name="time_shift_plus_5m">+5m</string>
+    <string name="field_platform">Platform</string>
+    <string name="platform_hint">Where you watch</string>
+    <string name="error_platform">Pick a platform</string>
+    <string name="required_label">%1$s*</string>
+    <string name="label_rating">Rating</string>
+    <string name="rate_stars">Rate %1$d of 5</string>
+    <string name="field_notes">Notes</string>
+    <string name="notes_hint">Anything to remember</string>
+    <string name="delete_entry">Delete entry</string>
+    <plurals name="fix_fields_to_save">
+        <item quantity="one">Fix %d field to save</item>
+        <item quantity="other">Fix %d fields to save</item>
+    </plurals>
 </resources>

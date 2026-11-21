@@ -43,6 +43,9 @@ class EditViewModel(
                         season = item.season,
                         episode = item.episode,
                         timestampSeconds = item.timestamp?.let(::parseTimestamp),
+                        platform = item.platform.orEmpty(),
+                        rating = item.rating,
+                        notes = item.notes.orEmpty(),
                     )
                 }
             }
@@ -50,6 +53,16 @@ class EditViewModel(
     }
 
     fun onTitleChange(value: String) = _uiState.update { it.copy(title = value, titleError = false) }
+
+    fun onPlatformChange(value: String) = _uiState.update { it.copy(platform = value, platformError = false) }
+
+    /** Tapping the current rating clears it; values outside 1..5 are ignored. */
+    fun onRatingChange(value: Int) {
+        if (value !in 1..5) return
+        _uiState.update { it.copy(rating = if (it.rating == value) null else value) }
+    }
+
+    fun onNotesChange(value: String) = _uiState.update { it.copy(notes = value) }
 
     fun onKindChange(value: Kind) = _uiState.update { it.copy(kind = value) }
 
@@ -80,8 +93,9 @@ class EditViewModel(
         if (isSaving) return
         val state = _uiState.value
         val title = state.title.trim()
-        if (title.isEmpty()) {
-            _uiState.update { it.copy(titleError = true) }
+        val platform = state.platform.trim()
+        if (title.isEmpty() || platform.isEmpty()) {
+            _uiState.update { it.copy(titleError = title.isEmpty(), platformError = platform.isEmpty()) }
             return
         }
         val isSeries = state.kind == Kind.SERIES
@@ -93,6 +107,9 @@ class EditViewModel(
             season = if (isSeries) state.season else null,
             episode = if (isSeries) state.episode else null,
             timestamp = keepStoredFormat(base.timestamp, state.timestampSeconds),
+            platform = platform,
+            rating = state.rating,
+            notes = state.notes.trim().ifEmpty { null },
         )
         isSaving = true
         viewModelScope.launch {

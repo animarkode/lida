@@ -4,8 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
@@ -14,10 +18,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextRange
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.animarkode.lida.R
@@ -39,6 +46,8 @@ class EditScreenTest {
     private fun show(
         state: EditUiState = EditUiState(title = "Ted Lasso", season = 3, episode = 7),
         onStatusChange: (Status) -> Unit = {},
+        onPlatformChange: (String) -> Unit = {},
+        onRatingChange: (Int) -> Unit = {},
         onSeasonDecrement: () -> Unit = {},
         onSeasonIncrement: () -> Unit = {},
         onEpisodeDecrement: () -> Unit = {},
@@ -56,6 +65,9 @@ class EditScreenTest {
                 onTitleChange = {},
                 onKindChange = {},
                 onStatusChange = onStatusChange,
+                onPlatformChange = onPlatformChange,
+                onRatingChange = onRatingChange,
+                onNotesChange = {},
                 onSeasonDecrement = onSeasonDecrement,
                 onSeasonIncrement = onSeasonIncrement,
                 onEpisodeDecrement = onEpisodeDecrement,
@@ -228,7 +240,7 @@ class EditScreenTest {
     fun saveButton_callsBack() {
         var saved = 0
         show(onSave = { saved++ })
-        clickText(R.string.save)
+        composeRule.onNodeWithText(str(R.string.save)).performClick()
         assertEquals(1, saved)
     }
 
@@ -244,14 +256,71 @@ class EditScreenTest {
     fun deleteButton_shownOnlyForExistingItem_andCallsBack() {
         var deleted = 0
         show(EditUiState(isNew = false, title = "x"), onDelete = { deleted++ })
-        clickText(R.string.delete)
+        clickText(R.string.delete_entry)
         assertEquals(1, deleted)
     }
 
     @Test
     fun deleteButton_hiddenForNewItem() {
         show(EditUiState(isNew = true, title = "x"))
-        composeRule.onNodeWithText(str(R.string.delete)).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.delete_entry)).assertDoesNotExist()
+    }
+
+    private fun quantity(id: Int, n: Int) =
+        InstrumentationRegistry.getInstrumentation().targetContext.resources.getQuantityString(id, n, n)
+
+    private fun star(n: Int) =
+        composeRule.onNodeWithContentDescription(
+            InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.rate_stars, n),
+        )
+
+    @Test
+    fun errors_showFieldTextsAndFixCount_andBlockSave() {
+        show(EditUiState(title = "", platform = "", titleError = true, platformError = true))
+
+        composeRule.onNodeWithText(str(R.string.error_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.error_platform)).assertIsDisplayed()
+        composeRule.onNodeWithText(quantity(R.plurals.fix_fields_to_save, 2)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.save)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun noErrors_hideFixMessage_andSaveIsEnabled() {
+        show(EditUiState(title = "x", platform = "Max"))
+
+        composeRule.onNodeWithText(quantity(R.plurals.fix_fields_to_save, 1)).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.error_platform)).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.save)).assertIsEnabled()
+    }
+
+    @Test
+    fun singleError_usesSingularFixMessage() {
+        show(EditUiState(title = "x", platformError = true))
+        composeRule.onNodeWithText(quantity(R.plurals.fix_fields_to_save, 1)).assertIsDisplayed()
+    }
+
+    @Test
+    fun starTap_callsBackWithItsNumber() {
+        var rated: Int? = null
+        show(onRatingChange = { rated = it })
+        star(4).performScrollTo().performClick()
+        assertEquals(4, rated)
+    }
+
+    @Test
+    fun stars_reflectRatingAsSelected() {
+        show(EditUiState(title = "x", platform = "Max", rating = 2))
+        star(1).performScrollTo().assertIsSelected()
+        star(2).assertIsSelected()
+        star(3).assertIsNotSelected()
+    }
+
+    @Test
+    fun platformField_reportsTypedText() {
+        var typed = ""
+        show(onPlatformChange = { typed = it })
+        composeRule.onNodeWithText(str(R.string.field_platform)).performScrollTo().performTextInput("Max")
+        assertEquals("Max", typed)
     }
 
     private var hostState = EditUiState()
@@ -268,6 +337,9 @@ class EditScreenTest {
                     onTitleChange = {},
                     onKindChange = {},
                     onStatusChange = {},
+                    onPlatformChange = {},
+                    onRatingChange = {},
+                    onNotesChange = {},
                     onSeasonDecrement = {},
                     onSeasonIncrement = {},
                     onEpisodeDecrement = {},
@@ -318,11 +390,31 @@ class EditScreenTest {
     fun stateful_cappingToUnchangedValue_stillUpdatesTheBox() {
         showStateful(EditUiState(title = "x", timestampSeconds = 59 * 60))
 
-        box(R.string.time_minutes).performClick()
-        box(R.string.time_minutes).performTextInput("8")
+        // The first edit (replacing the selected "59" with "5") ends the "replace on first edit" mode;
+        // typing 9 then brings the state back to 59.
+        box(R.string.time_minutes).performSemanticsAction(SemanticsActions.RequestFocus)
+        box(R.string.time_minutes).performTextInput("5")
         box(R.string.time_minutes).performTextInput("9")
+        box(R.string.time_minutes).assertTextEquals("59")
+        // "5" is selected; typing 8 would give "89" while the state stays 59, so the box itself must clamp.
+        box(R.string.time_minutes).performTextInputSelection(TextRange(0, 1))
+        box(R.string.time_minutes).performTextInput("8")
 
         box(R.string.time_minutes).assertTextEquals("59")
+        assertEquals(59, splitTimestamp(hostState.timestampSeconds!!).minutes)
+    }
+
+    @Test
+    fun stateful_inputWhileSelectAllIsIntact_replacesWholeContent() {
+        showStateful(EditUiState(title = "x", timestampSeconds = 0))
+
+        // Focus without a tap, so the select-all applied on focus is still in place.
+        box(R.string.time_hours).performSemanticsAction(SemanticsActions.RequestFocus)
+        box(R.string.time_hours).assertIsFocused()
+        box(R.string.time_hours).performTextInput("12")
+
+        box(R.string.time_hours).assertTextEquals("12")
+        assertEquals(12, splitTimestamp(hostState.timestampSeconds!!).hours)
     }
 
     @Test

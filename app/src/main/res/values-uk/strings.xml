@@ -25,7 +25,6 @@
     <string name="field_season">Сезон</string>
     <string name="field_episode">Епізод</string>
     <string name="save">Зберегти</string>
-    <string name="delete">Видалити</string>
     <string name="error_title">Вкажи назву</string>
     <string name="label_type">Тип</string>
     <string name="label_status">Статус</string>
@@ -49,4 +48,19 @@
     <string name="time_shift_plus_30s">+30с</string>
     <string name="time_shift_plus_1m">+1хв</string>
     <string name="time_shift_plus_5m">+5хв</string>
+    <string name="field_platform">Платформа</string>
+    <string name="platform_hint">Де дивишся</string>
+    <string name="error_platform">Вкажи платформу</string>
+    <string name="required_label">%1$s*</string>
+    <string name="label_rating">Оцінка</string>
+    <string name="rate_stars">Оцінити на %1$d з 5</string>
+    <string name="field_notes">Нотатки</string>
+    <string name="notes_hint">Що варто запам\'ятати</string>
+    <string name="delete_entry">Видалити запис</string>
+    <plurals name="fix_fields_to_save">
+        <item quantity="one">Виправ %d поле, щоб зберегти</item>
+        <item quantity="few">Виправ %d поля, щоб зберегти</item>
+        <item quantity="many">Виправ %d полів, щоб зберегти</item>
+        <item quantity="other">Виправ %d поля, щоб зберегти</item>
+    </plurals>
 </resources>

@@ -3,6 +3,16 @@ package com.animarkode.lida.feature.edit
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import com.animarkode.lida.ui.components.RatingInput
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -77,6 +87,9 @@ fun EditScreen(
         onTitleChange = viewModel::onTitleChange,
         onKindChange = viewModel::onKindChange,
         onStatusChange = viewModel::onStatusChange,
+        onPlatformChange = viewModel::onPlatformChange,
+        onRatingChange = viewModel::onRatingChange,
+        onNotesChange = viewModel::onNotesChange,
         onSeasonDecrement = viewModel::onSeasonDecrement,
         onSeasonIncrement = viewModel::onSeasonIncrement,
         onEpisodeDecrement = viewModel::onEpisodeDecrement,
@@ -110,6 +123,9 @@ internal fun EditContent(
     onTitleChange: (String) -> Unit,
     onKindChange: (Kind) -> Unit,
     onStatusChange: (Status) -> Unit,
+    onPlatformChange: (String) -> Unit,
+    onRatingChange: (Int) -> Unit,
+    onNotesChange: (String) -> Unit,
     onSeasonDecrement: () -> Unit,
     onSeasonIncrement: () -> Unit,
     onEpisodeDecrement: () -> Unit,
@@ -123,7 +139,8 @@ internal fun EditContent(
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        // imePadding on the whole scaffold lifts the pinned Save bar above the keyboard too.
+        modifier = modifier.fillMaxSize().imePadding(),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(if (state.isNew) R.string.edit_title_new else R.string.edit_title_existing)) },
@@ -135,24 +152,22 @@ internal fun EditContent(
                 },
             )
         },
+        bottomBar = { SaveBar(state.errorCount, onSave) },
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            OutlinedTextField(
+            FormField(
                 value = state.title,
                 onValueChange = onTitleChange,
-                label = { Text(stringResource(R.string.field_title)) },
-                isError = state.titleError,
-                supportingText = if (state.titleError) ({ Text(stringResource(R.string.error_title)) }) else null,
+                label = R.string.field_title,
+                error = if (state.titleError) R.string.error_title else null,
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
             )
             SegmentGroup(R.string.label_type, KIND_OPTIONS, state.kind, onKindChange)
             SegmentGroup(R.string.label_status, STATUS_OPTIONS, state.status, onStatusChange)
@@ -178,18 +193,109 @@ internal fun EditContent(
                     )
                 }
             }
+            FormField(
+                value = state.platform,
+                onValueChange = onPlatformChange,
+                label = R.string.field_platform,
+                error = if (state.platformError) R.string.error_platform else null,
+                placeholder = R.string.platform_hint,
+                singleLine = true,
+            )
             TimecodeSection(state.timestampSeconds, onTimeShift, onTimeFieldChange, onTimeClear)
-            Button(
-                onClick = onSave,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-            ) { Text(stringResource(R.string.save)) }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(R.string.label_rating),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+                RatingInput(state.rating, onRatingChange)
+            }
+            FormField(
+                value = state.notes,
+                onValueChange = onNotesChange,
+                label = R.string.field_notes,
+                error = null,
+                placeholder = R.string.notes_hint,
+                singleLine = false,
+            )
             if (!state.isNew) {
-                TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                TextButton(
+                    onClick = onDelete,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.align(Alignment.Start),
+                ) {
+                    Icon(painterResource(R.drawable.ic_delete), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.delete_entry))
                 }
             }
         }
     }
+}
+
+/** Pinned bottom bar: the "Fix n fields" message (only with errors) above a Save that is disabled until they are fixed. */
+@Composable
+private fun SaveBar(errorCount: Int, onSave: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .navigationBarsPadding(),
+    ) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Column(
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (errorCount > 0) {
+                Text(
+                    text = pluralStringResource(R.plurals.fix_fields_to_save, errorCount, errorCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            Button(
+                onClick = onSave,
+                enabled = errorCount == 0,
+                colors = ButtonDefaults.buttonColors(
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+            ) { Text(stringResource(R.string.save)) }
+        }
+    }
+}
+
+/**
+ * Filled-container text field as in the artboard. In error it shows `Label*`, a 2dp error outline and
+ * the [error] text below.
+ */
+@Composable
+private fun FormField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    @StringRes label: Int,
+    @StringRes error: Int?,
+    singleLine: Boolean,
+    @StringRes placeholder: Int? = null,
+) {
+    val labelText = stringResource(label)
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(if (error != null) stringResource(R.string.required_label, labelText) else labelText) },
+        placeholder = placeholder?.let { { Text(stringResource(it)) } },
+        isError = error != null,
+        supportingText = error?.let { { Text(stringResource(it)) } },
+        singleLine = singleLine,
+        minLines = if (singleLine) 1 else 3,
+        shape = LidaShapes.large,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -363,7 +469,8 @@ private fun TimeBox(
             var new = typed
             if (replaceOnFirstEdit && typed.text != field.text) {
                 replaceOnFirstEdit = false
-                val inserted = typed.text.length - field.text.length
+                // Count against the OLD selection: a still-selected "0" replaced by "12" inserted two characters.
+                val inserted = typed.text.length - (field.text.length - field.selection.length)
                 if (inserted > 0) {
                     val end = typed.selection.end
                     val text = typed.text.substring(maxOf(0, end - inserted), end)
