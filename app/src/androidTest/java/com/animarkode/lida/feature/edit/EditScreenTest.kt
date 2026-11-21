@@ -1,8 +1,14 @@
 package com.animarkode.lida.feature.edit
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -11,6 +17,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.animarkode.lida.R
@@ -245,5 +252,88 @@ class EditScreenTest {
     fun deleteButton_hiddenForNewItem() {
         show(EditUiState(isNew = true, title = "x"))
         composeRule.onNodeWithText(str(R.string.delete)).assertDoesNotExist()
+    }
+
+    private var hostState = EditUiState()
+
+    /** Hosts [EditContent] with real state, reducing time edits with the same rules as the view model. */
+    private fun showStateful(initial: EditUiState) {
+        hostState = initial
+        composeRule.setContent {
+            var state by remember { mutableStateOf(initial) }
+            hostState = state
+            LidaTheme {
+                EditContent(
+                    state = state,
+                    onTitleChange = {},
+                    onKindChange = {},
+                    onStatusChange = {},
+                    onSeasonDecrement = {},
+                    onSeasonIncrement = {},
+                    onEpisodeDecrement = {},
+                    onEpisodeIncrement = {},
+                    onTimeShift = { d ->
+                        val total = ((state.timestampSeconds ?: 0).toLong() + d)
+                            .coerceIn(0L, MAX_TIMESTAMP_SECONDS.toLong()).toInt()
+                        state = state.copy(timestampSeconds = total)
+                    },
+                    onTimeFieldChange = { f, t ->
+                        state = state.copy(timestampSeconds = applyTimeField(state.timestampSeconds, f, t))
+                    },
+                    onTimeClear = { state = state.copy(timestampSeconds = null) },
+                    onSave = {},
+                    onDelete = {},
+                    onBack = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun stateful_tapLeftOfHoursThenType5_givesFiveHours() {
+        showStateful(EditUiState(title = "x", timestampSeconds = 0))
+
+        box(R.string.time_hours).assertTextEquals("0")
+        box(R.string.time_hours).performTouchInput { click(centerLeft) }
+        box(R.string.time_hours).performTextInput("5")
+
+        box(R.string.time_hours).assertTextEquals("5")
+        assertEquals(5, splitTimestamp(hostState.timestampSeconds!!).hours)
+    }
+
+    @Test
+    fun stateful_minutesTyped7Then5_showsCap59() {
+        showStateful(EditUiState(title = "x", timestampSeconds = 0))
+
+        box(R.string.time_minutes).performClick()
+        box(R.string.time_minutes).performTextInput("7")
+        box(R.string.time_minutes).assertTextEquals("7")
+        box(R.string.time_minutes).performTextInput("5")
+
+        box(R.string.time_minutes).assertTextEquals("59")
+        assertEquals(59, splitTimestamp(hostState.timestampSeconds!!).minutes)
+    }
+
+    @Test
+    fun stateful_cappingToUnchangedValue_stillUpdatesTheBox() {
+        showStateful(EditUiState(title = "x", timestampSeconds = 59 * 60))
+
+        box(R.string.time_minutes).performClick()
+        box(R.string.time_minutes).performTextInput("8")
+        box(R.string.time_minutes).performTextInput("9")
+
+        box(R.string.time_minutes).assertTextEquals("59")
+    }
+
+    @Test
+    fun stateful_chipShiftWhileBoxFocused_updatesTheBox() {
+        showStateful(EditUiState(title = "x", timestampSeconds = 0))
+
+        box(R.string.time_minutes).performClick()
+        clickText(R.string.time_shift_plus_5m)
+
+        box(R.string.time_minutes).assertIsFocused()
+        box(R.string.time_minutes).assertTextEquals("5")
+        assertEquals(300, hostState.timestampSeconds)
     }
 }

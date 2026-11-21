@@ -294,15 +294,15 @@ private fun TimecodeSection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                TimeBox(parts?.hours, 1, R.string.time_hours, R.string.time_unit_hours, Modifier.weight(1f)) {
+                TimeBox(parts?.hours, 1, TimecodeField.HOURS.max, R.string.time_hours, R.string.time_unit_hours, Modifier.weight(1f)) {
                     onFieldChange(TimecodeField.HOURS, it)
                 }
                 TimeSeparator()
-                TimeBox(parts?.minutes, 2, R.string.time_minutes, R.string.time_unit_minutes, Modifier.weight(1f)) {
+                TimeBox(parts?.minutes, 2, TimecodeField.MINUTES.max, R.string.time_minutes, R.string.time_unit_minutes, Modifier.weight(1f)) {
                     onFieldChange(TimecodeField.MINUTES, it)
                 }
                 TimeSeparator()
-                TimeBox(parts?.seconds, 2, R.string.time_seconds, R.string.time_unit_seconds, Modifier.weight(1f)) {
+                TimeBox(parts?.seconds, 2, TimecodeField.SECONDS.max, R.string.time_seconds, R.string.time_unit_seconds, Modifier.weight(1f)) {
                     onFieldChange(TimecodeField.SECONDS, it)
                 }
             }
@@ -335,6 +335,7 @@ private fun TimeSeparator() {
 private fun TimeBox(
     value: Int?,
     minDigits: Int,
+    max: Int,
     @StringRes description: Int,
     @StringRes unit: Int,
     modifier: Modifier = Modifier,
@@ -342,6 +343,9 @@ private fun TimeBox(
 ) {
     val label = stringResource(description)
     var focused by remember { mutableStateOf(false) }
+    // A tap places the cursor after focus arrives and undoes the select-all, so the first edit after
+    // focus replaces the whole content instead of being inserted at the cursor.
+    var replaceOnFirstEdit by remember { mutableStateOf(false) }
     var field by remember { mutableStateOf(TextFieldValue(timeBoxText(value, minDigits))) }
 
     LaunchedEffect(value, focused) {
@@ -355,10 +359,28 @@ private fun TimeBox(
 
     BasicTextField(
         value = field,
-        onValueChange = { new ->
+        onValueChange = { typed ->
+            var new = typed
+            if (replaceOnFirstEdit && typed.text != field.text) {
+                replaceOnFirstEdit = false
+                val inserted = typed.text.length - field.text.length
+                if (inserted > 0) {
+                    val end = typed.selection.end
+                    val text = typed.text.substring(maxOf(0, end - inserted), end)
+                    new = TextFieldValue(text, TextRange(text.length))
+                }
+            }
             if (new.text.length <= 2 && new.text.all(Char::isDigit)) {
-                field = new
-                onChange(new.text)
+                val number = new.text.toIntOrNull()
+                if (number != null && number > max) {
+                    // Show the capped number right away; the view model may not change state.
+                    val capped = max.toString()
+                    field = TextFieldValue(capped, TextRange(capped.length))
+                    onChange(capped)
+                } else {
+                    field = new
+                    onChange(new.text)
+                }
             }
         },
         singleLine = true,
@@ -371,6 +393,7 @@ private fun TimeBox(
         modifier = modifier
             .onFocusChanged {
                 focused = it.isFocused
+                replaceOnFirstEdit = it.isFocused
                 if (it.isFocused) field = field.copy(selection = TextRange(0, field.text.length))
             }
             .semantics { contentDescription = label },

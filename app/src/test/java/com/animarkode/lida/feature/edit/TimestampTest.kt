@@ -76,4 +76,23 @@ class TimestampTest {
     fun parse_twoDigitMinutesOverAnHour_isAccepted() {
         assertEquals(75 * 60 + 30, parseTimestamp("75:30"))
     }
+
+    @Test
+    fun applyTimeField_setsOnePartAndCaps() {
+        assertEquals(3600, applyTimeField(null, TimecodeField.HOURS, "1"))
+        assertEquals(12 * 60, applyTimeField(null, TimecodeField.MINUTES, "12"))
+        assertEquals(59, applyTimeField(0, TimecodeField.SECONDS, "99"))
+        assertEquals(99 * 3600, applyTimeField(0, TimecodeField.HOURS, "99"))
+    }
+
+    @Test
+    fun applyTimeField_keepsOtherPartsAndTreatsBlankAsZero() {
+        assertEquals(1 * 3600 + 40, applyTimeField(4360, TimecodeField.MINUTES, ""))
+    }
+
+    @Test
+    fun applyTimeField_ignoresNonDigits() {
+        assertEquals(720, applyTimeField(720, TimecodeField.MINUTES, "12a"))
+        assertNull(applyTimeField(null, TimecodeField.MINUTES, "x"))
+    }
 }

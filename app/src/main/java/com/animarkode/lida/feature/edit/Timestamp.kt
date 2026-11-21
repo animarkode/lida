@@ -29,3 +29,22 @@ fun splitTimestamp(totalSeconds: Int): TimeParts {
 }
 
 internal enum class TimecodeField { HOURS, MINUTES, SECONDS }
+
+/** Largest value one h/m/s box accepts. */
+internal val TimecodeField.max: Int get() = if (this == TimecodeField.HOURS) 99 else 59
+
+/**
+ * New timecode after typing [text] into one h/m/s box: non-digits are ignored (unchanged),
+ * blank is 0, and the value is capped at [TimecodeField.max]. Unset counts as 0.
+ */
+internal fun applyTimeField(seconds: Int?, field: TimecodeField, text: String): Int? {
+    if (!text.all(Char::isDigit)) return seconds
+    val value = minOf(text.takeLast(2).toIntOrNull() ?: 0, field.max)
+    val p = splitTimestamp(seconds ?: 0)
+    val next = when (field) {
+        TimecodeField.HOURS -> p.copy(hours = value)
+        TimecodeField.MINUTES -> p.copy(minutes = value)
+        TimecodeField.SECONDS -> p.copy(seconds = value)
+    }
+    return next.hours * 3600 + next.minutes * 60 + next.seconds
+}

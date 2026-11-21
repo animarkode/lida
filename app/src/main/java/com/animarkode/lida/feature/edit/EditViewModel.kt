@@ -69,19 +69,9 @@ class EditViewModel(
         it.copy(timestampSeconds = total.toInt())
     }
 
-    /** Typed value for one h/m/s box: non-digits are ignored, blank is 0, minutes and seconds cap at 59. */
-    internal fun onTimeFieldChange(unit: TimecodeField, text: String) {
-        if (!text.all(Char::isDigit)) return
-        val value = text.takeLast(2).toIntOrNull() ?: 0
-        _uiState.update {
-            val p = splitTimestamp(it.timestampSeconds ?: 0)
-            val next = when (unit) {
-                TimecodeField.HOURS -> p.copy(hours = value)
-                TimecodeField.MINUTES -> p.copy(minutes = minOf(value, 59))
-                TimecodeField.SECONDS -> p.copy(seconds = minOf(value, 59))
-            }
-            it.copy(timestampSeconds = next.hours * 3600 + next.minutes * 60 + next.seconds)
-        }
+    /** Typed value for one h/m/s box; see [applyTimeField]. */
+    internal fun onTimeFieldChange(field: TimecodeField, text: String) = _uiState.update {
+        it.copy(timestampSeconds = applyTimeField(it.timestampSeconds, field, text))
     }
 
     fun onTimeClear() = _uiState.update { it.copy(timestampSeconds = null) }
