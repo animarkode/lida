@@ -308,11 +308,12 @@ class EditScreenTest {
     }
 
     @Test
-    fun stars_reflectRatingAsSelected() {
+    fun stars_onlyTheChosenStarIsSelected() {
         show(EditUiState(title = "x", platform = "Max", rating = 2))
-        star(1).performScrollTo().assertIsSelected()
+        star(1).performScrollTo().assertIsNotSelected()
         star(2).assertIsSelected()
         star(3).assertIsNotSelected()
+        star(5).assertIsNotSelected()
     }
 
     @Test

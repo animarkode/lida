@@ -3,35 +3,31 @@ package com.animarkode.lida.feature.edit
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import com.animarkode.lida.ui.components.RatingInput
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -57,11 +53,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
@@ -71,6 +71,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.animarkode.lida.R
 import com.animarkode.lida.data.model.Kind
 import com.animarkode.lida.data.model.Status
+import com.animarkode.lida.ui.components.RatingInput
 import com.animarkode.lida.ui.theme.LidaShapes
 import com.animarkode.lida.ui.theme.numberLarge
 import com.animarkode.lida.ui.theme.numberSmall
@@ -168,6 +169,7 @@ internal fun EditContent(
                 label = R.string.field_title,
                 error = if (state.titleError) R.string.error_title else null,
                 singleLine = true,
+                capitalization = KeyboardCapitalization.Words,
             )
             SegmentGroup(R.string.label_type, KIND_OPTIONS, state.kind, onKindChange)
             SegmentGroup(R.string.label_status, STATUS_OPTIONS, state.status, onStatusChange)
@@ -200,6 +202,7 @@ internal fun EditContent(
                 error = if (state.platformError) R.string.error_platform else null,
                 placeholder = R.string.platform_hint,
                 singleLine = true,
+                capitalization = KeyboardCapitalization.Words,
             )
             TimecodeSection(state.timestampSeconds, onTimeShift, onTimeFieldChange, onTimeClear)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -218,6 +221,7 @@ internal fun EditContent(
                 error = null,
                 placeholder = R.string.notes_hint,
                 singleLine = false,
+                capitalization = KeyboardCapitalization.Sentences,
             )
             if (!state.isNew) {
                 TextButton(
@@ -271,7 +275,7 @@ private fun SaveBar(errorCount: Int, onSave: () -> Unit) {
 }
 
 /**
- * Filled-container text field as in the artboard. In error it shows `Label*`, a 2dp error outline and
+ * Outlined text field. In error it shows `Label*`, a 2dp error outline and
  * the [error] text below.
  */
 @Composable
@@ -281,6 +285,7 @@ private fun FormField(
     @StringRes label: Int,
     @StringRes error: Int?,
     singleLine: Boolean,
+    capitalization: KeyboardCapitalization,
     @StringRes placeholder: Int? = null,
 ) {
     val labelText = stringResource(label)
@@ -293,6 +298,7 @@ private fun FormField(
         supportingText = error?.let { { Text(stringResource(it)) } },
         singleLine = singleLine,
         minLines = if (singleLine) 1 else 3,
+        keyboardOptions = KeyboardOptions(capitalization = capitalization),
         shape = LidaShapes.large,
         modifier = Modifier.fillMaxWidth(),
     )
