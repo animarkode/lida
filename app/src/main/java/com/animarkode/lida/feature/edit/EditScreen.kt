@@ -1,57 +1,65 @@
 package com.animarkode.lida.feature.edit
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.animarkode.lida.R
 import com.animarkode.lida.data.model.Kind
-import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.Surface
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import com.animarkode.lida.data.model.Status
 import com.animarkode.lida.ui.theme.LidaShapes
 import com.animarkode.lida.ui.theme.numberLarge
@@ -97,7 +105,7 @@ private val SHIFT_OPTIONS = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun EditContent(
+internal fun EditContent(
     state: EditUiState,
     onTitleChange: (String) -> Unit,
     onKindChange: (Kind) -> Unit,
@@ -107,7 +115,7 @@ fun EditContent(
     onEpisodeDecrement: () -> Unit,
     onEpisodeIncrement: () -> Unit,
     onTimeShift: (Int) -> Unit,
-    onTimeFieldChange: (TimeUnit, String) -> Unit,
+    onTimeFieldChange: (TimecodeField, String) -> Unit,
     onTimeClear: () -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
@@ -263,10 +271,10 @@ private fun Stepper(
 private fun TimecodeSection(
     seconds: Int?,
     onShift: (Int) -> Unit,
-    onFieldChange: (TimeUnit, String) -> Unit,
+    onFieldChange: (TimecodeField, String) -> Unit,
     onClear: () -> Unit,
 ) {
-    val parts = splitTimestamp(seconds ?: 0)
+    val parts = seconds?.let(::splitTimestamp)
     Surface(shape = LidaShapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
@@ -286,16 +294,16 @@ private fun TimecodeSection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                TimeBox(parts.hours.toString(), R.string.time_hours, R.string.time_unit_hours, Modifier.weight(1f)) {
-                    onFieldChange(TimeUnit.HOURS, it)
+                TimeBox(parts?.hours, 1, R.string.time_hours, R.string.time_unit_hours, Modifier.weight(1f)) {
+                    onFieldChange(TimecodeField.HOURS, it)
                 }
                 TimeSeparator()
-                TimeBox("%02d".format(parts.minutes), R.string.time_minutes, R.string.time_unit_minutes, Modifier.weight(1f)) {
-                    onFieldChange(TimeUnit.MINUTES, it)
+                TimeBox(parts?.minutes, 2, R.string.time_minutes, R.string.time_unit_minutes, Modifier.weight(1f)) {
+                    onFieldChange(TimecodeField.MINUTES, it)
                 }
                 TimeSeparator()
-                TimeBox("%02d".format(parts.seconds), R.string.time_seconds, R.string.time_unit_seconds, Modifier.weight(1f)) {
-                    onFieldChange(TimeUnit.SECONDS, it)
+                TimeBox(parts?.seconds, 2, R.string.time_seconds, R.string.time_unit_seconds, Modifier.weight(1f)) {
+                    onFieldChange(TimecodeField.SECONDS, it)
                 }
             }
             FlowRow(
@@ -318,18 +326,41 @@ private fun TimeSeparator() {
     Text(":", style = MaterialTheme.typography.numberLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+/**
+ * One h/m/s box. It owns a local [TextFieldValue] so the user can edit freely at any cursor
+ * position (empty allowed, digits only, max 2). Each valid edit is committed to the caller as
+ * text; the display is normalised (zero-padded) only while the box is not focused.
+ */
 @Composable
 private fun TimeBox(
-    text: String,
+    value: Int?,
+    minDigits: Int,
     @StringRes description: Int,
     @StringRes unit: Int,
     modifier: Modifier = Modifier,
     onChange: (String) -> Unit,
 ) {
     val label = stringResource(description)
+    var focused by remember { mutableStateOf(false) }
+    var field by remember { mutableStateOf(TextFieldValue(timeBoxText(value, minDigits))) }
+
+    LaunchedEffect(value, focused) {
+        if (!focused) {
+            field = TextFieldValue(timeBoxText(value, minDigits))
+        } else if ((field.text.toIntOrNull() ?: 0) != (value ?: 0)) {
+            val text = timeBoxText(value, 1)
+            field = TextFieldValue(text, TextRange(text.length))
+        }
+    }
+
     BasicTextField(
-        value = text,
-        onValueChange = onChange,
+        value = field,
+        onValueChange = { new ->
+            if (new.text.length <= 2 && new.text.all(Char::isDigit)) {
+                field = new
+                onChange(new.text)
+            }
+        },
         singleLine = true,
         textStyle = MaterialTheme.typography.numberLarge.copy(
             color = MaterialTheme.colorScheme.onSurface,
@@ -337,7 +368,12 @@ private fun TimeBox(
         ),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = modifier.semantics { contentDescription = label },
+        modifier = modifier
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) field = field.copy(selection = TextRange(0, field.text.length))
+            }
+            .semantics { contentDescription = label },
         decorationBox = { inner ->
             Column(
                 modifier = Modifier
@@ -348,13 +384,27 @@ private fun TimeBox(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                inner()
+                Box(contentAlignment = Alignment.Center) {
+                    if (field.text.isEmpty()) {
+                        Text(
+                            stringResource(R.string.value_none),
+                            style = MaterialTheme.typography.numberLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.clearAndSetSemantics {},
+                        )
+                    }
+                    inner()
+                }
+                // Decorative: the box already announces its label through contentDescription.
                 Text(
                     stringResource(unit),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clearAndSetSemantics {},
                 )
             }
         },
     )
 }
+
+private fun timeBoxText(value: Int?, minDigits: Int): String = value?.toString()?.padStart(minDigits, '0').orEmpty()

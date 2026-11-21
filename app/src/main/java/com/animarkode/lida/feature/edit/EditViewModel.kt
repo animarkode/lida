@@ -70,15 +70,15 @@ class EditViewModel(
     }
 
     /** Typed value for one h/m/s box: non-digits are ignored, blank is 0, minutes and seconds cap at 59. */
-    fun onTimeFieldChange(unit: TimeUnit, text: String) {
+    internal fun onTimeFieldChange(unit: TimecodeField, text: String) {
         if (!text.all(Char::isDigit)) return
         val value = text.takeLast(2).toIntOrNull() ?: 0
         _uiState.update {
             val p = splitTimestamp(it.timestampSeconds ?: 0)
             val next = when (unit) {
-                TimeUnit.HOURS -> p.copy(hours = value)
-                TimeUnit.MINUTES -> p.copy(minutes = minOf(value, 59))
-                TimeUnit.SECONDS -> p.copy(seconds = minOf(value, 59))
+                TimecodeField.HOURS -> p.copy(hours = value)
+                TimecodeField.MINUTES -> p.copy(minutes = minOf(value, 59))
+                TimecodeField.SECONDS -> p.copy(seconds = minOf(value, 59))
             }
             it.copy(timestampSeconds = next.hours * 3600 + next.minutes * 60 + next.seconds)
         }
@@ -102,7 +102,7 @@ class EditViewModel(
             status = state.status,
             season = if (isSeries) state.season else null,
             episode = if (isSeries) state.episode else null,
-            timestamp = state.timestampSeconds?.let(::formatTimestamp),
+            timestamp = keepStoredFormat(base.timestamp, state.timestampSeconds),
         )
         isSaving = true
         viewModelScope.launch {
@@ -130,3 +130,8 @@ class EditViewModel(
         }
     }
 }
+
+/** Keeps the stored string while the time is unchanged (so "01:05" is not rewritten as "1:05"). */
+private fun keepStoredFormat(stored: String?, seconds: Int?): String? =
+    if (stored != null && seconds != null && parseTimestamp(stored) == seconds) stored
+    else seconds?.let(::formatTimestamp)

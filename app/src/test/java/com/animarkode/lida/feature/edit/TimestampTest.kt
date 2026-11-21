@@ -65,4 +65,15 @@ class TimestampTest {
         assertEquals(TimeParts(0, 0, 0), splitTimestamp(0))
         assertEquals(TimeParts(0, 24, 10), splitTimestamp(1450))
     }
+
+    @Test
+    fun maxBoundary_parsesAndFormats() {
+        assertEquals(MAX_TIMESTAMP_SECONDS, parseTimestamp("99:59:59"))
+        assertEquals("99:59:59", formatTimestamp(MAX_TIMESTAMP_SECONDS))
+    }
+
+    @Test
+    fun parse_twoDigitMinutesOverAnHour_isAccepted() {
+        assertEquals(75 * 60 + 30, parseTimestamp("75:30"))
+    }
 }

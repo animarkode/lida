@@ -2,11 +2,15 @@ package com.animarkode.lida.feature.edit
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.animarkode.lida.R
@@ -33,7 +37,11 @@ class EditScreenTest {
         onEpisodeDecrement: () -> Unit = {},
         onEpisodeIncrement: () -> Unit = {},
         onTimeShift: (Int) -> Unit = {},
+        onTimeFieldChange: (TimecodeField, String) -> Unit = { _, _ -> },
         onTimeClear: () -> Unit = {},
+        onSave: () -> Unit = {},
+        onDelete: () -> Unit = {},
+        onBack: () -> Unit = {},
     ) = composeRule.setContent {
         LidaTheme {
             EditContent(
@@ -46,11 +54,11 @@ class EditScreenTest {
                 onEpisodeDecrement = onEpisodeDecrement,
                 onEpisodeIncrement = onEpisodeIncrement,
                 onTimeShift = onTimeShift,
-                onTimeFieldChange = { _, _ -> },
+                onTimeFieldChange = onTimeFieldChange,
                 onTimeClear = onTimeClear,
-                onSave = {},
-                onDelete = {},
-                onBack = {},
+                onSave = onSave,
+                onDelete = onDelete,
+                onBack = onBack,
             )
         }
     }
@@ -135,12 +143,107 @@ class EditScreenTest {
         composeRule.onNodeWithContentDescription(str(R.string.episode_increase)).assertDoesNotExist()
     }
 
+    private fun box(id: Int) = composeRule.onNodeWithContentDescription(str(id))
+
     @Test
     fun timeBoxes_showSplitTimecode() {
         show(EditUiState(title = "x", timestampSeconds = 4360))
 
-        composeRule.onNodeWithContentDescription(str(R.string.time_hours)).assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(str(R.string.time_minutes)).assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(str(R.string.time_seconds)).assertIsDisplayed()
+        box(R.string.time_hours).assertTextEquals("1")
+        box(R.string.time_minutes).assertTextEquals("12")
+        box(R.string.time_seconds).assertTextEquals("40")
+    }
+
+    @Test
+    fun timeBoxes_zeroIsPadded_unsetIsEmpty() {
+        show(EditUiState(title = "x", timestampSeconds = 0))
+        box(R.string.time_hours).assertTextEquals("0")
+        box(R.string.time_minutes).assertTextEquals("00")
+        box(R.string.time_seconds).assertTextEquals("00")
+    }
+
+    @Test
+    fun timeBoxes_unsetIsEmpty() {
+        show(EditUiState(title = "x", timestampSeconds = null))
+        box(R.string.time_hours).assertTextEquals("")
+        box(R.string.time_minutes).assertTextEquals("")
+        box(R.string.time_seconds).assertTextEquals("")
+    }
+
+    @Test
+    fun timeBox_typingIntoFocusedBox_commitsTypedNumber() {
+        val changes = mutableListOf<Pair<TimecodeField, String>>()
+        show(EditUiState(title = "x", timestampSeconds = 0), onTimeFieldChange = { f, t -> changes += f to t })
+
+        box(R.string.time_hours).performTextReplacement("5")
+
+        assertEquals(TimecodeField.HOURS to "5", changes.last())
+    }
+
+    @Test
+    fun timeBox_canBeClearedThenTyped() {
+        val changes = mutableListOf<Pair<TimecodeField, String>>()
+        show(EditUiState(title = "x", timestampSeconds = 0), onTimeFieldChange = { f, t -> changes += f to t })
+
+        box(R.string.time_minutes).performTextClearance()
+        box(R.string.time_minutes).assertTextEquals("")
+        box(R.string.time_minutes).performTextInput("7")
+
+        assertEquals(TimecodeField.MINUTES to "", changes.first())
+        assertEquals(TimecodeField.MINUTES to "7", changes.last())
+        box(R.string.time_minutes).assertTextEquals("7")
+    }
+
+    @Test
+    fun timeBox_thirdDigitIsIgnored() {
+        val changes = mutableListOf<Pair<TimecodeField, String>>()
+        show(EditUiState(title = "x", timestampSeconds = 0), onTimeFieldChange = { f, t -> changes += f to t })
+
+        box(R.string.time_seconds).performTextReplacement("12")
+        box(R.string.time_seconds).performTextInput("3")
+
+        assertEquals(TimecodeField.SECONDS to "12", changes.last())
+        box(R.string.time_seconds).assertTextEquals("12")
+    }
+
+    @Test
+    fun timeBox_nonDigitsAreIgnored() {
+        val changes = mutableListOf<Pair<TimecodeField, String>>()
+        show(EditUiState(title = "x", timestampSeconds = 0), onTimeFieldChange = { f, t -> changes += f to t })
+
+        box(R.string.time_minutes).performTextReplacement("4")
+        box(R.string.time_minutes).performTextInput("x")
+
+        assertEquals(TimecodeField.MINUTES to "4", changes.last())
+    }
+
+    @Test
+    fun saveButton_callsBack() {
+        var saved = 0
+        show(onSave = { saved++ })
+        clickText(R.string.save)
+        assertEquals(1, saved)
+    }
+
+    @Test
+    fun backButton_callsBack() {
+        var backed = 0
+        show(onBack = { backed++ })
+        composeRule.onNodeWithContentDescription(str(R.string.back)).performClick()
+        assertEquals(1, backed)
+    }
+
+    @Test
+    fun deleteButton_shownOnlyForExistingItem_andCallsBack() {
+        var deleted = 0
+        show(EditUiState(isNew = false, title = "x"), onDelete = { deleted++ })
+        clickText(R.string.delete)
+        assertEquals(1, deleted)
+    }
+
+    @Test
+    fun deleteButton_hiddenForNewItem() {
+        show(EditUiState(isNew = true, title = "x"))
+        composeRule.onNodeWithText(str(R.string.delete)).assertDoesNotExist()
     }
 }

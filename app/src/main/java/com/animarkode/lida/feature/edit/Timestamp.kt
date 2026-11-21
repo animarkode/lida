@@ -28,4 +28,4 @@ fun splitTimestamp(totalSeconds: Int): TimeParts {
     return TimeParts(t / 3600, t / 60 % 60, t % 60)
 }
 
-enum class TimeUnit { HOURS, MINUTES, SECONDS }
+internal enum class TimecodeField { HOURS, MINUTES, SECONDS }

@@ -140,29 +140,29 @@ class EditViewModelTest {
     @Test
     fun onTimeFieldChange_setsEachPart() {
         val vm = newVm(FakeWatchRepository())
-        vm.onTimeFieldChange(TimeUnit.HOURS, "1")
-        vm.onTimeFieldChange(TimeUnit.MINUTES, "12")
-        vm.onTimeFieldChange(TimeUnit.SECONDS, "40")
+        vm.onTimeFieldChange(TimecodeField.HOURS, "1")
+        vm.onTimeFieldChange(TimecodeField.MINUTES, "12")
+        vm.onTimeFieldChange(TimecodeField.SECONDS, "40")
         assertEquals(4360, vm.uiState.value.timestampSeconds)
     }
 
     @Test
     fun onTimeFieldChange_capsMinutesSecondsAndHours() {
         val vm = newVm(FakeWatchRepository())
-        vm.onTimeFieldChange(TimeUnit.MINUTES, "75")
-        vm.onTimeFieldChange(TimeUnit.SECONDS, "99")
+        vm.onTimeFieldChange(TimecodeField.MINUTES, "75")
+        vm.onTimeFieldChange(TimecodeField.SECONDS, "99")
         assertEquals(59 * 60 + 59, vm.uiState.value.timestampSeconds)
-        vm.onTimeFieldChange(TimeUnit.HOURS, "99")
+        vm.onTimeFieldChange(TimecodeField.HOURS, "99")
         assertEquals(MAX_TIMESTAMP_SECONDS, vm.uiState.value.timestampSeconds)
     }
 
     @Test
     fun onTimeFieldChange_ignoresNonDigitsAndBlankMeansZero() {
         val vm = newVm(FakeWatchRepository())
-        vm.onTimeFieldChange(TimeUnit.MINUTES, "12")
-        vm.onTimeFieldChange(TimeUnit.MINUTES, "12a")
+        vm.onTimeFieldChange(TimecodeField.MINUTES, "12")
+        vm.onTimeFieldChange(TimecodeField.MINUTES, "12a")
         assertEquals(720, vm.uiState.value.timestampSeconds)
-        vm.onTimeFieldChange(TimeUnit.MINUTES, "")
+        vm.onTimeFieldChange(TimecodeField.MINUTES, "")
         assertEquals(0, vm.uiState.value.timestampSeconds)
     }
 
@@ -239,6 +239,35 @@ class EditViewModelTest {
         assertEquals(1, saved.season)
         assertEquals(1, saved.episode)
         assertEquals("24:10", saved.timestamp)
+    }
+
+    @Test
+    fun onStatusChange_overridesExistingItemStatus() {
+        val repo = FakeWatchRepository(listOf(severance))
+        val vm = editVm(repo, severance.id)
+        vm.onStatusChange(Status.WATCHING)
+        vm.save()
+        assertEquals(Status.WATCHING, repo.rows.single().status)
+    }
+
+    @Test
+    fun untouchedTimestamp_isSavedExactlyAsStored() {
+        listOf("01:05", "75:30").forEach { stored ->
+            val item = severance.copy(timestamp = stored)
+            val repo = FakeWatchRepository(listOf(item))
+            editVm(repo, item.id).save()
+            assertEquals(stored, repo.rows.single().timestamp)
+        }
+    }
+
+    @Test
+    fun editedTimestamp_isRewrittenCanonically() {
+        val item = severance.copy(timestamp = "01:05")
+        val repo = FakeWatchRepository(listOf(item))
+        val vm = editVm(repo, item.id)
+        vm.onTimeShift(60)
+        vm.save()
+        assertEquals("2:05", repo.rows.single().timestamp)
     }
 
     @Test
