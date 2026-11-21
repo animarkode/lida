@@ -86,6 +86,8 @@ fun ListContent(
                 ExtendedFloatingActionButton(
                     onClick = onAdd,
                     modifier = Modifier.semantics { text = AnnotatedString(addLabel) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
                     text = { Text(addLabel) },
                 )
@@ -143,7 +145,7 @@ private fun FilterRow(state: ListUiState, onFilterChange: (Status) -> Unit) {
                 selected = selected,
                 onClick = { onFilterChange(status) },
                 label = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(filterLabel(status)))
                         Text(
                             (state.counts[status] ?: 0).toString(),
@@ -186,7 +188,7 @@ private fun EmptyLibrary(onAdd: () -> Unit, modifier: Modifier = Modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(R.string.empty_title),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
             )
             Text(

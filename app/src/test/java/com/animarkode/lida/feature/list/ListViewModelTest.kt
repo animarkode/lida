@@ -112,4 +112,18 @@ class ListViewModelTest {
     fun isEmptyLibrary_falseWhileLoading() {
         assertFalse(ListViewModel(FakeWatchRepository()).uiState.value.isEmptyLibrary)
     }
+
+    @Test
+    fun filter_survivesRepositoryEmission() = runTest {
+        val series = WatchItem(title = "S", kind = Kind.SERIES, status = Status.WATCHING, season = 1, episode = 1, updatedAt = 1)
+        val finished = WatchItem(title = "D", kind = Kind.MOVIE, status = Status.FINISHED, updatedAt = 2)
+        val vm = ListViewModel(FakeWatchRepository(listOf(series, finished)))
+        vm.subscribe(backgroundScope)
+        vm.onFilterChange(Status.FINISHED)
+
+        vm.onIncrementEpisode(series.id)
+
+        assertEquals(Status.FINISHED, vm.uiState.value.filter)
+        assertEquals(listOf("D"), vm.uiState.value.items.map { it.title })
+    }
 }

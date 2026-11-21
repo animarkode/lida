@@ -67,15 +67,19 @@ fun WatchItemCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (item.kind == Kind.SERIES && item.episode != null) {
+                if (item.kind == Kind.SERIES) {
                     Text(
-                        stringResource(R.string.season_episode, item.season ?: 1, item.episode),
+                        if (item.episode != null) {
+                            stringResource(R.string.season_episode, item.season ?: 1, item.episode)
+                        } else {
+                            stringResource(R.string.season_episode_empty)
+                        },
                         style = MaterialTheme.typography.numberMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
                 item.timestamp?.let { TimecodeChip(it) }
-                if (item.status == Status.FINISHED && item.rating != null) {
+                if (item.status == Status.FINISHED && item.rating != null && item.rating in 1..5) {
                     RatingStars(item.rating)
                 }
                 Spacer(Modifier.weight(1f))
@@ -131,12 +135,14 @@ private fun TimecodeChip(timestamp: String) {
 @Composable
 private fun metaText(item: WatchItem): String {
     val kind = stringResource(if (item.kind == Kind.SERIES) R.string.kind_series else R.string.kind_movie)
-    val whenText = remember(item.updatedAt) {
-        DateUtils.getRelativeTimeSpanString(
-            item.updatedAt,
-            System.currentTimeMillis(),
-            DateUtils.MINUTE_IN_MILLIS,
-        ).toString()
+    val justNow = stringResource(R.string.just_now)
+    val whenText = remember(item.updatedAt, justNow) {
+        val now = System.currentTimeMillis()
+        if (now - item.updatedAt < DateUtils.MINUTE_IN_MILLIS) {
+            justNow
+        } else {
+            DateUtils.getRelativeTimeSpanString(item.updatedAt, now, DateUtils.MINUTE_IN_MILLIS).toString()
+        }
     }
     return listOfNotNull(kind, item.platform?.takeIf { it.isNotBlank() }, whenText).joinToString(" · ")
 }

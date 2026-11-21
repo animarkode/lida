@@ -159,4 +159,41 @@ class ListScreenTest {
 
         composeRule.onNodeWithContentDescription(str(R.string.rated_stars, 4)).assertIsDisplayed()
     }
+
+    @Test
+    fun metaLine_omitsMissingPlatform_andShowsJustNowForFreshItem() {
+        val item = WatchItem(title = "Dune", kind = Kind.MOVIE, platform = null, updatedAt = System.currentTimeMillis())
+        show(stateOf(item))
+
+        composeRule.onNodeWithText("${str(R.string.kind_movie)} · ${str(R.string.just_now)}").assertIsDisplayed()
+    }
+
+    @Test
+    fun seriesWithoutEpisode_showsPlaceholderSeasonEpisode() {
+        val item = WatchItem(title = "Shogun", kind = Kind.SERIES, updatedAt = 1)
+        show(stateOf(item))
+
+        composeRule.onNodeWithText(str(R.string.season_episode_empty)).assertIsDisplayed()
+    }
+
+    @Test
+    fun finishedSeries_hasNoStartButton() {
+        val finished = WatchItem(title = "F", kind = Kind.SERIES, status = Status.FINISHED, updatedAt = 1)
+        show(stateOf(finished, filter = Status.FINISHED))
+        composeRule.onNodeWithText(str(R.string.start_episode)).assertDoesNotExist()
+    }
+
+    @Test
+    fun noStars_forUnratedFinished() {
+        val item = WatchItem(title = "U", kind = Kind.MOVIE, status = Status.FINISHED, rating = null, updatedAt = 1)
+        show(stateOf(item, filter = Status.FINISHED))
+        (1..5).forEach { composeRule.onNodeWithContentDescription(str(R.string.rated_stars, it)).assertDoesNotExist() }
+    }
+
+    @Test
+    fun noStars_forRatedButNotFinished() {
+        val item = WatchItem(title = "W", kind = Kind.MOVIE, status = Status.WATCHING, rating = 4, updatedAt = 1)
+        show(stateOf(item))
+        composeRule.onNodeWithContentDescription(str(R.string.rated_stars, 4)).assertDoesNotExist()
+    }
 }
