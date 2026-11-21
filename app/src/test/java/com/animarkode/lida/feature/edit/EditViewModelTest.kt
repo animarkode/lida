@@ -62,23 +62,11 @@ class EditViewModelTest {
     }
 
     @Test
-    fun save_invalidTimestamp_setsErrorAndDoesNotSave() {
-        val repo = FakeWatchRepository()
-        val vm = newVm(repo)
-        vm.onTitleChange("Dune")
-        vm.onTimestampChange("90:00:00x")
-        vm.save()
-
-        assertTrue(vm.uiState.value.timestampError)
-        assertTrue(repo.rows.isEmpty())
-    }
-
-    @Test
     fun save_blankTimestamp_storesNull() {
         val repo = FakeWatchRepository()
         val vm = newVm(repo)
         vm.onTitleChange("Dune")
-        vm.onTimestampChange("")
+        vm.onTimeClear()
         vm.save()
 
         assertNull(repo.rows.single().timestamp)
@@ -105,8 +93,9 @@ class EditViewModelTest {
         assertFalse(state.isNew)
         assertEquals("Severance", state.title)
         assertEquals(Kind.SERIES, state.kind)
-        assertEquals("1", state.season)
-        assertEquals("3", state.episode)
+        assertEquals(1, state.season)
+        assertEquals(3, state.episode)
+        assertEquals(Status.FINISHED, state.status)
     }
 
     @Test
@@ -123,25 +112,133 @@ class EditViewModelTest {
     }
 
     @Test
-    fun onTimestampChange_turnsNumericKeypadSeparatorsIntoColons() {
+    fun onTimeShift_fromNull_startsAtZero() {
         val vm = newVm(FakeWatchRepository())
-        vm.onTimestampChange("1.23,45")
-        assertEquals("1:23:45", vm.uiState.value.timestamp)
-
-        vm.onTimestampChange("23-45")
-        assertEquals("23:45", vm.uiState.value.timestamp)
-
-        vm.onTimestampChange("1 23 45")
-        assertEquals("1:23:45", vm.uiState.value.timestamp)
+        vm.onTimeShift(30)
+        assertEquals(30, vm.uiState.value.timestampSeconds)
+        vm.onTimeShift(300)
+        assertEquals(330, vm.uiState.value.timestampSeconds)
     }
 
     @Test
-    fun onEpisodeChange_ignoresNonDigits() {
+    fun onTimeShift_clampsAtZeroAndMax() {
         val vm = newVm(FakeWatchRepository())
-        vm.onEpisodeChange("12")
-        vm.onEpisodeChange("12a")
+        vm.onTimeShift(-30)
+        assertEquals(0, vm.uiState.value.timestampSeconds)
+        vm.onTimeShift(Int.MAX_VALUE)
+        assertEquals(MAX_TIMESTAMP_SECONDS, vm.uiState.value.timestampSeconds)
+    }
 
-        assertEquals("12", vm.uiState.value.episode)
+    @Test
+    fun onTimeClear_resetsToNull() {
+        val vm = newVm(FakeWatchRepository())
+        vm.onTimeShift(60)
+        vm.onTimeClear()
+        assertNull(vm.uiState.value.timestampSeconds)
+    }
+
+    @Test
+    fun onTimeFieldChange_setsEachPart() {
+        val vm = newVm(FakeWatchRepository())
+        vm.onTimeFieldChange(TimeUnit.HOURS, "1")
+        vm.onTimeFieldChange(TimeUnit.MINUTES, "12")
+        vm.onTimeFieldChange(TimeUnit.SECONDS, "40")
+        assertEquals(4360, vm.uiState.value.timestampSeconds)
+    }
+
+    @Test
+    fun onTimeFieldChange_capsMinutesSecondsAndHours() {
+        val vm = newVm(FakeWatchRepository())
+        vm.onTimeFieldChange(TimeUnit.MINUTES, "75")
+        vm.onTimeFieldChange(TimeUnit.SECONDS, "99")
+        assertEquals(59 * 60 + 59, vm.uiState.value.timestampSeconds)
+        vm.onTimeFieldChange(TimeUnit.HOURS, "99")
+        assertEquals(MAX_TIMESTAMP_SECONDS, vm.uiState.value.timestampSeconds)
+    }
+
+    @Test
+    fun onTimeFieldChange_ignoresNonDigitsAndBlankMeansZero() {
+        val vm = newVm(FakeWatchRepository())
+        vm.onTimeFieldChange(TimeUnit.MINUTES, "12")
+        vm.onTimeFieldChange(TimeUnit.MINUTES, "12a")
+        assertEquals(720, vm.uiState.value.timestampSeconds)
+        vm.onTimeFieldChange(TimeUnit.MINUTES, "")
+        assertEquals(0, vm.uiState.value.timestampSeconds)
+    }
+
+    @Test
+    fun storedTimestamp_loadsAsSecondsAndSavesBack() {
+        val stored = severance.copy(timestamp = "1:12:40")
+        val repo = FakeWatchRepository(listOf(stored))
+        val vm = editVm(repo, stored.id)
+        assertEquals(4360, vm.uiState.value.timestampSeconds)
+        vm.save()
+        assertEquals("1:12:40", repo.rows.single().timestamp)
+    }
+
+    @Test
+    fun storedInvalidTimestamp_loadsAsNull() {
+        val stored = severance.copy(timestamp = "garbage")
+        val vm = editVm(FakeWatchRepository(listOf(stored)), stored.id)
+        assertNull(vm.uiState.value.timestampSeconds)
+    }
+
+    @Test
+    fun save_storesSelectedStatus() {
+        val repo = FakeWatchRepository()
+        val vm = newVm(repo)
+        vm.onTitleChange("Dune")
+        vm.onStatusChange(Status.PLANNED)
+        vm.save()
+        assertEquals(Status.PLANNED, repo.rows.single().status)
+    }
+
+    @Test
+    fun newItem_defaultsToWatching() {
+        assertEquals(Status.WATCHING, newVm(FakeWatchRepository()).uiState.value.status)
+    }
+
+    @Test
+    fun seasonStepper_incrementsFromNullAndStopsAtOne() {
+        val vm = newVm(FakeWatchRepository())
+        vm.onSeasonDecrement()
+        assertNull(vm.uiState.value.season)
+        vm.onSeasonIncrement()
+        assertEquals(1, vm.uiState.value.season)
+        vm.onSeasonIncrement()
+        assertEquals(2, vm.uiState.value.season)
+        vm.onSeasonDecrement()
+        vm.onSeasonDecrement()
+        assertEquals(1, vm.uiState.value.season)
+    }
+
+    @Test
+    fun episodeStepper_incrementsFromNullAndStopsAtOne() {
+        val vm = newVm(FakeWatchRepository())
+        vm.onEpisodeDecrement()
+        assertNull(vm.uiState.value.episode)
+        vm.onEpisodeIncrement()
+        vm.onEpisodeIncrement()
+        assertEquals(2, vm.uiState.value.episode)
+        vm.onEpisodeDecrement()
+        vm.onEpisodeDecrement()
+        assertEquals(1, vm.uiState.value.episode)
+    }
+
+    @Test
+    fun save_series_storesSeasonEpisodeAndTimestamp() {
+        val repo = FakeWatchRepository()
+        val vm = newVm(repo)
+        vm.onTitleChange("Ted Lasso")
+        vm.onSeasonIncrement()
+        vm.onEpisodeIncrement()
+        vm.onTimeShift(1450)
+        vm.save()
+
+        val saved = repo.rows.single()
+        assertEquals(1, saved.season)
+        assertEquals(1, saved.episode)
+        assertEquals("24:10", saved.timestamp)
     }
 
     @Test

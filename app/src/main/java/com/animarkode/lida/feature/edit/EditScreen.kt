@@ -3,6 +3,9 @@ package com.animarkode.lida.feature.edit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -35,6 +38,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.animarkode.lida.R
 import com.animarkode.lida.data.model.Kind
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import com.animarkode.lida.data.model.Status
+import com.animarkode.lida.ui.theme.LidaShapes
+import com.animarkode.lida.ui.theme.numberLarge
+import com.animarkode.lida.ui.theme.numberSmall
 
 @Composable
 fun EditScreen(
@@ -47,24 +68,47 @@ fun EditScreen(
         state = state,
         onTitleChange = viewModel::onTitleChange,
         onKindChange = viewModel::onKindChange,
-        onSeasonChange = viewModel::onSeasonChange,
-        onEpisodeChange = viewModel::onEpisodeChange,
-        onTimestampChange = viewModel::onTimestampChange,
+        onStatusChange = viewModel::onStatusChange,
+        onSeasonDecrement = viewModel::onSeasonDecrement,
+        onSeasonIncrement = viewModel::onSeasonIncrement,
+        onEpisodeDecrement = viewModel::onEpisodeDecrement,
+        onEpisodeIncrement = viewModel::onEpisodeIncrement,
+        onTimeShift = viewModel::onTimeShift,
+        onTimeFieldChange = viewModel::onTimeFieldChange,
+        onTimeClear = viewModel::onTimeClear,
         onSave = viewModel::save,
         onDelete = viewModel::delete,
         onBack = onDone,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val KIND_OPTIONS = listOf(Kind.MOVIE to R.string.kind_movie, Kind.SERIES to R.string.kind_series)
+private val STATUS_OPTIONS = listOf(
+    Status.WATCHING to R.string.status_watching,
+    Status.PLANNED to R.string.status_planned,
+    Status.FINISHED to R.string.status_finished,
+)
+private val SHIFT_OPTIONS = listOf(
+    -30 to R.string.time_shift_minus_30s,
+    30 to R.string.time_shift_plus_30s,
+    60 to R.string.time_shift_plus_1m,
+    300 to R.string.time_shift_plus_5m,
+)
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun EditContent(
     state: EditUiState,
     onTitleChange: (String) -> Unit,
     onKindChange: (Kind) -> Unit,
-    onSeasonChange: (String) -> Unit,
-    onEpisodeChange: (String) -> Unit,
-    onTimestampChange: (String) -> Unit,
+    onStatusChange: (Status) -> Unit,
+    onSeasonDecrement: () -> Unit,
+    onSeasonIncrement: () -> Unit,
+    onEpisodeDecrement: () -> Unit,
+    onEpisodeIncrement: () -> Unit,
+    onTimeShift: (Int) -> Unit,
+    onTimeFieldChange: (TimeUnit, String) -> Unit,
+    onTimeClear: () -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
     onBack: () -> Unit,
@@ -91,7 +135,7 @@ fun EditContent(
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             OutlinedTextField(
                 value = state.title,
@@ -102,33 +146,35 @@ fun EditContent(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            val kinds = listOf(Kind.MOVIE to R.string.kind_movie, Kind.SERIES to R.string.kind_series)
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                kinds.forEachIndexed { index, (kind, label) ->
-                    SegmentedButton(
-                        selected = state.kind == kind,
-                        onClick = { onKindChange(kind) },
-                        shape = SegmentedButtonDefaults.itemShape(index, kinds.size),
-                    ) { Text(stringResource(label)) }
-                }
-            }
+            SegmentGroup(R.string.label_type, KIND_OPTIONS, state.kind, onKindChange)
+            SegmentGroup(R.string.label_status, STATUS_OPTIONS, state.status, onStatusChange)
             if (state.kind == Kind.SERIES) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    NumberField(state.season, onSeasonChange, R.string.field_season, Modifier.weight(1f))
-                    NumberField(state.episode, onEpisodeChange, R.string.field_episode, Modifier.weight(1f))
+                    Stepper(
+                        label = R.string.field_season,
+                        value = state.season,
+                        decreaseLabel = R.string.season_decrease,
+                        increaseLabel = R.string.season_increase,
+                        onDecrease = onSeasonDecrement,
+                        onIncrease = onSeasonIncrement,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Stepper(
+                        label = R.string.field_episode,
+                        value = state.episode,
+                        decreaseLabel = R.string.episode_decrease,
+                        increaseLabel = R.string.episode_increase,
+                        onDecrease = onEpisodeDecrement,
+                        onIncrease = onEpisodeIncrement,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
-            OutlinedTextField(
-                value = state.timestamp,
-                onValueChange = onTimestampChange,
-                label = { Text(stringResource(R.string.field_timestamp)) },
-                isError = state.timestampError,
-                supportingText = if (state.timestampError) ({ Text(stringResource(R.string.error_timestamp)) }) else null,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Button(onClick = onSave, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.save)) }
+            TimecodeSection(state.timestampSeconds, onTimeShift, onTimeFieldChange, onTimeClear)
+            Button(
+                onClick = onSave,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+            ) { Text(stringResource(R.string.save)) }
             if (!state.isNew) {
                 TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
@@ -139,13 +185,176 @@ fun EditContent(
 }
 
 @Composable
-private fun NumberField(value: String, onChange: (String) -> Unit, label: Int, modifier: Modifier) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        label = { Text(stringResource(label)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+private fun <T> SegmentGroup(
+    @StringRes label: Int,
+    options: List<Pair<T, Int>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(label),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp),
+        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            options.forEachIndexed { index, (value, text) ->
+                SegmentedButton(
+                    selected = selected == value,
+                    onClick = { onSelect(value) },
+                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                ) { Text(stringResource(text)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Stepper(
+    @StringRes label: Int,
+    value: Int?,
+    @StringRes decreaseLabel: Int,
+    @StringRes increaseLabel: Int,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
         modifier = modifier,
+        shape = LidaShapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                stringResource(label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                OutlinedIconButton(onClick = onDecrease) {
+                    Icon(painterResource(R.drawable.ic_remove), contentDescription = stringResource(decreaseLabel))
+                }
+                Text(
+                    text = value?.toString() ?: stringResource(R.string.value_none),
+                    style = MaterialTheme.typography.numberLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                FilledTonalIconButton(
+                    onClick = onIncrease,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ),
+                ) {
+                    Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(increaseLabel))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TimecodeSection(
+    seconds: Int?,
+    onShift: (Int) -> Unit,
+    onFieldChange: (TimeUnit, String) -> Unit,
+    onClear: () -> Unit,
+) {
+    val parts = splitTimestamp(seconds ?: 0)
+    Surface(shape = LidaShapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    stringResource(R.string.time_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = onClear) { Text(stringResource(R.string.time_clear)) }
+            }
+            Row(
+                modifier = Modifier.padding(end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                TimeBox(parts.hours.toString(), R.string.time_hours, R.string.time_unit_hours, Modifier.weight(1f)) {
+                    onFieldChange(TimeUnit.HOURS, it)
+                }
+                TimeSeparator()
+                TimeBox("%02d".format(parts.minutes), R.string.time_minutes, R.string.time_unit_minutes, Modifier.weight(1f)) {
+                    onFieldChange(TimeUnit.MINUTES, it)
+                }
+                TimeSeparator()
+                TimeBox("%02d".format(parts.seconds), R.string.time_seconds, R.string.time_unit_seconds, Modifier.weight(1f)) {
+                    onFieldChange(TimeUnit.SECONDS, it)
+                }
+            }
+            FlowRow(
+                modifier = Modifier.padding(end = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SHIFT_OPTIONS.forEach { (delta, label) ->
+                    AssistChip(
+                        onClick = { onShift(delta) },
+                        label = { Text(stringResource(label), style = MaterialTheme.typography.numberSmall) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimeSeparator() {
+    Text(":", style = MaterialTheme.typography.numberLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun TimeBox(
+    text: String,
+    @StringRes description: Int,
+    @StringRes unit: Int,
+    modifier: Modifier = Modifier,
+    onChange: (String) -> Unit,
+) {
+    val label = stringResource(description)
+    BasicTextField(
+        value = text,
+        onValueChange = onChange,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.numberLarge.copy(
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        ),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = modifier.semantics { contentDescription = label },
+        decorationBox = { inner ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 64.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, LidaShapes.medium)
+                    .padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                inner()
+                Text(
+                    stringResource(unit),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
     )
 }

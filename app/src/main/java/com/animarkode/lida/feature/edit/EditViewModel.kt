@@ -11,14 +11,13 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.animarkode.lida.LidaApp
 import com.animarkode.lida.data.WatchRepository
 import com.animarkode.lida.data.model.Kind
+import com.animarkode.lida.data.model.Status
 import com.animarkode.lida.data.model.WatchItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-private val KEYPAD_SEPARATORS = Regex("[.,\\- ]")
 
 class EditViewModel(
     savedStateHandle: SavedStateHandle,
@@ -40,9 +39,10 @@ class EditViewModel(
                     it.copy(
                         title = item.title,
                         kind = item.kind,
-                        season = item.season?.toString().orEmpty(),
-                        episode = item.episode?.toString().orEmpty(),
-                        timestamp = item.timestamp.orEmpty(),
+                        status = item.status,
+                        season = item.season,
+                        episode = item.episode,
+                        timestampSeconds = item.timestamp?.let(::parseTimestamp),
                     )
                 }
             }
@@ -53,28 +53,45 @@ class EditViewModel(
 
     fun onKindChange(value: Kind) = _uiState.update { it.copy(kind = value) }
 
-    fun onSeasonChange(value: String) {
-        if (value.all(Char::isDigit)) _uiState.update { it.copy(season = value) }
+    fun onStatusChange(value: Status) = _uiState.update { it.copy(status = value) }
+
+    fun onSeasonIncrement() = _uiState.update { it.copy(season = (it.season ?: 0) + 1) }
+
+    fun onSeasonDecrement() = _uiState.update { s -> s.season?.let { s.copy(season = maxOf(1, it - 1)) } ?: s }
+
+    fun onEpisodeIncrement() = _uiState.update { it.copy(episode = (it.episode ?: 0) + 1) }
+
+    fun onEpisodeDecrement() = _uiState.update { s -> s.episode?.let { s.copy(episode = maxOf(1, it - 1)) } ?: s }
+
+    /** Adds [deltaSeconds] to the timecode (unset counts as 0), clamped to the valid range. */
+    fun onTimeShift(deltaSeconds: Int) = _uiState.update {
+        val total = ((it.timestampSeconds ?: 0).toLong() + deltaSeconds).coerceIn(0L, MAX_TIMESTAMP_SECONDS.toLong())
+        it.copy(timestampSeconds = total.toInt())
     }
 
-    fun onEpisodeChange(value: String) {
-        if (value.all(Char::isDigit)) _uiState.update { it.copy(episode = value) }
+    /** Typed value for one h/m/s box: non-digits are ignored, blank is 0, minutes and seconds cap at 59. */
+    fun onTimeFieldChange(unit: TimeUnit, text: String) {
+        if (!text.all(Char::isDigit)) return
+        val value = text.takeLast(2).toIntOrNull() ?: 0
+        _uiState.update {
+            val p = splitTimestamp(it.timestampSeconds ?: 0)
+            val next = when (unit) {
+                TimeUnit.HOURS -> p.copy(hours = value)
+                TimeUnit.MINUTES -> p.copy(minutes = minOf(value, 59))
+                TimeUnit.SECONDS -> p.copy(seconds = minOf(value, 59))
+            }
+            it.copy(timestampSeconds = next.hours * 3600 + next.minutes * 60 + next.seconds)
+        }
     }
 
-    /** The numeric keypad has no ":", so its separators (". , -" and space) become colons. */
-    fun onTimestampChange(value: String) = _uiState.update {
-        it.copy(timestamp = value.replace(KEYPAD_SEPARATORS, ":"), timestampError = false)
-    }
+    fun onTimeClear() = _uiState.update { it.copy(timestampSeconds = null) }
 
     fun save() {
         if (isSaving) return
         val state = _uiState.value
         val title = state.title.trim()
-        val timestamp = state.timestamp.trim()
-        val titleError = title.isEmpty()
-        val timestampError = !isValidTimestamp(timestamp)
-        if (titleError || timestampError) {
-            _uiState.update { it.copy(titleError = titleError, timestampError = timestampError) }
+        if (title.isEmpty()) {
+            _uiState.update { it.copy(titleError = true) }
             return
         }
         val isSeries = state.kind == Kind.SERIES
@@ -82,9 +99,10 @@ class EditViewModel(
         val item = base.copy(
             title = title,
             kind = state.kind,
-            season = if (isSeries) state.season.toIntOrNull() else null,
-            episode = if (isSeries) state.episode.toIntOrNull() else null,
-            timestamp = timestamp.ifEmpty { null },
+            status = state.status,
+            season = if (isSeries) state.season else null,
+            episode = if (isSeries) state.episode else null,
+            timestamp = state.timestampSeconds?.let(::formatTimestamp),
         )
         isSaving = true
         viewModelScope.launch {
