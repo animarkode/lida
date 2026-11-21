@@ -57,6 +57,10 @@
     <string name="field_notes">Нотатки</string>
     <string name="notes_hint">Що варто запам\'ятати</string>
     <string name="delete_entry">Видалити запис</string>
+    <string name="details_where_stopped">Де я зупинився</string>
+    <string name="details_last_watched">Востаннє дивився: %1$s</string>
+    <string name="field_timestamp">Позначка часу</string>
+    <string name="edit_entry">Редагувати</string>
     <plurals name="fix_fields_to_save">
         <item quantity="one">Виправ %d поле, щоб зберегти</item>
         <item quantity="few">Виправ %d поля, щоб зберегти</item>

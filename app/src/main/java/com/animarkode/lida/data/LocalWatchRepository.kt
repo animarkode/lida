@@ -16,6 +16,8 @@ class LocalWatchRepository(
 
     override fun observeItems(): Flow<List<WatchItem>> = items.observeActive()
 
+    override fun observeItem(id: String): Flow<WatchItem?> = items.observeActive(id)
+
     override suspend fun getItem(id: String): WatchItem? = items.getActive(id)
 
     override suspend fun save(item: WatchItem) = items.upsert(item.copy(updatedAt = clock()))

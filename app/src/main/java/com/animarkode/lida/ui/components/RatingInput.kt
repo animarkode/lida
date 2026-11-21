@@ -22,8 +22,9 @@ private const val MaxRating = 5
 
 /**
  * Five tappable stars, filled up to [rating] (null means none), exposed as a radio group where only the
- * star equal to [rating] is selected. Each star is a 48dp target that reports [onRatingChange] with its
- * number; the caller decides what tapping the current rating does.
+ * star equal to [rating] is selected. The group is named by the "Rating" label so screen readers announce it.
+ * Each star is a 48dp target that reports [onRatingChange] with its number; the caller decides what tapping
+ * the current rating does (the edit screen toggles: tapping the selected star clears the rating).
  */
 @Composable
 fun RatingInput(
@@ -32,7 +33,8 @@ fun RatingInput(
     modifier: Modifier = Modifier,
 ) {
     val current = rating ?: 0
-    Row(modifier = modifier.selectableGroup()) {
+    val groupLabel = stringResource(R.string.label_rating)
+    Row(modifier = modifier.selectableGroup().semantics { contentDescription = groupLabel }) {
         for (star in 1..MaxRating) {
             val filled = current >= star
             val chosen = current == star

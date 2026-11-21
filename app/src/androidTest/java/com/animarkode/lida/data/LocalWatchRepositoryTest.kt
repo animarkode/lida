@@ -8,6 +8,9 @@ import com.animarkode.lida.data.model.EventType
 import com.animarkode.lida.data.model.Kind
 import com.animarkode.lida.data.model.WatchItem
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -97,5 +100,25 @@ class LocalWatchRepositoryTest {
         repo.save(item)
         repo.delete(item.id)
         assertTrue(repo.observeItems().first().isEmpty())
+    }
+
+    @Test
+    fun observeItem_emitsUpdatesThenNullAfterDelete() = runTest {
+        val item = series(season = 1, episode = 1)
+        repo.save(item)
+        val emissions = Channel<WatchItem?>(Channel.UNLIMITED)
+        val job = launch(Dispatchers.IO) { repo.observeItem(item.id).collect { emissions.send(it) } }
+
+        assertEquals("Severance", emissions.receive()?.title)
+        repo.save(item.copy(title = "Renamed"))
+        assertEquals("Renamed", emissions.receive()?.title)
+        repo.delete(item.id)
+        assertEquals(null, emissions.receive())
+        job.cancel()
+    }
+
+    @Test
+    fun observeItem_unknownIdEmitsNull() = runTest {
+        assertEquals(null, repo.observeItem("missing").first())
     }
 }

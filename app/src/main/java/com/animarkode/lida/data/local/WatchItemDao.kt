@@ -14,6 +14,9 @@ interface WatchItemDao {
     @Query("SELECT * FROM WatchItem WHERE id = :id AND deleted = 0")
     suspend fun getActive(id: String): WatchItem?
 
+    @Query("SELECT * FROM WatchItem WHERE id = :id AND deleted = 0")
+    fun observeActive(id: String): Flow<WatchItem?>
+
     @Upsert
     suspend fun upsert(item: WatchItem)
 }

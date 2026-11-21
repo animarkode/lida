@@ -18,6 +18,9 @@ class FakeWatchRepository(initial: List<WatchItem> = emptyList()) : WatchReposit
     override fun observeItems(): Flow<List<WatchItem>> =
         all.map { list -> list.filterNot { it.deleted }.sortedByDescending { it.updatedAt } }
 
+    override fun observeItem(id: String): Flow<WatchItem?> =
+        all.map { list -> list.firstOrNull { it.id == id && !it.deleted } }
+
     override suspend fun getItem(id: String): WatchItem? =
         all.value.firstOrNull { it.id == id && !it.deleted }
 

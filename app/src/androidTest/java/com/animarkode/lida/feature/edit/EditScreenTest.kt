@@ -4,7 +4,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsEnabled
@@ -314,6 +318,29 @@ class EditScreenTest {
         star(2).assertIsSelected()
         star(3).assertIsNotSelected()
         star(5).assertIsNotSelected()
+    }
+
+    @Test
+    fun stars_areExposedAsRadioButtons() {
+        show(EditUiState(title = "x", platform = "Max", rating = 2))
+        star(2).performScrollTo().assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton),
+        )
+    }
+
+    @Test
+    fun stars_nullRatingSelectsNone() {
+        show(EditUiState(title = "x", platform = "Max", rating = null))
+        star(1).performScrollTo().assertIsNotSelected()
+        for (n in 2..5) star(n).assertIsNotSelected()
+    }
+
+    @Test
+    fun starGroup_isNamedByTheRatingLabel() {
+        show(EditUiState(title = "x", platform = "Max", rating = null))
+        composeRule.onNode(
+            SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(str(R.string.label_rating))),
+        ).performScrollTo().assertExists()
     }
 
     @Test

@@ -57,6 +57,10 @@
     <string name="field_notes">Notatki</string>
     <string name="notes_hint">Cokolwiek do zapamiętania</string>
     <string name="delete_entry">Usuń wpis</string>
+    <string name="details_where_stopped">Gdzie skończyłem</string>
+    <string name="details_last_watched">Ostatnio oglądane: %1$s</string>
+    <string name="field_timestamp">Znacznik czasu</string>
+    <string name="edit_entry">Edytuj</string>
     <plurals name="fix_fields_to_save">
         <item quantity="one">Popraw %d pole, aby zapisać</item>
         <item quantity="few">Popraw %d pola, aby zapisać</item>

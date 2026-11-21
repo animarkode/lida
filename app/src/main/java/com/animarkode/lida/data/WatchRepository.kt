@@ -7,6 +7,9 @@ interface WatchRepository {
     /** Active (not deleted) items, most recently updated first. */
     fun observeItems(): Flow<List<WatchItem>>
 
+    /** The active item with [id]; emits null while it is missing or deleted. */
+    fun observeItem(id: String): Flow<WatchItem?>
+
     suspend fun getItem(id: String): WatchItem?
 
     /** Inserts or replaces [item], stamping `updatedAt` with the current time. */

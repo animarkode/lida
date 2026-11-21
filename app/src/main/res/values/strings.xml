@@ -57,6 +57,10 @@
     <string name="field_notes">Notes</string>
     <string name="notes_hint">Anything to remember</string>
     <string name="delete_entry">Delete entry</string>
+    <string name="details_where_stopped">Where I stopped</string>
+    <string name="details_last_watched">Last watched %1$s</string>
+    <string name="field_timestamp">Timestamp</string>
+    <string name="edit_entry">Edit</string>
     <plurals name="fix_fields_to_save">
         <item quantity="one">Fix %d field to save</item>
         <item quantity="other">Fix %d fields to save</item>
