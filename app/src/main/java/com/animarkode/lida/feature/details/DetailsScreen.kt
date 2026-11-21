@@ -1,16 +1,19 @@
 package com.animarkode.lida.feature.details
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,16 +60,12 @@ fun DetailsScreen(
         state = state,
         onBack = onBack,
         onEdit = onEdit,
-        onIncrement = viewModel::onIncrementEpisode,
     )
 }
 
 /**
  * Read-only view of one title. [onBack] is also called once when [state] becomes
  * [DetailsUiState.Missing], because there is nothing left to show.
- *
- * [onIncrement] is part of the contract for callers that offer a "+1 episode" action; the
- * artboard for this screen has no such control, so nothing here invokes it yet.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,7 +73,6 @@ fun DetailsContent(
     state: DetailsUiState,
     onBack: () -> Unit,
     onEdit: (String) -> Unit,
-    onIncrement: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val currentOnBack by rememberUpdatedState(onBack)
@@ -138,16 +136,16 @@ private fun DetailsBody(item: WatchItem, modifier: Modifier = Modifier) {
                 Status.PLANNED -> R.string.status_planned
                 Status.FINISHED -> R.string.status_finished
             }
-            MetaChip(stringResource(statusLabel), highlighted = true)
+            MetaChip(stringResource(statusLabel), highlighted = true, icon = R.drawable.ic_play)
             MetaChip(stringResource(if (item.kind == Kind.SERIES) R.string.kind_series else R.string.kind_movie))
             item.platform?.takeIf { it.isNotBlank() }?.let { MetaChip(it) }
         }
 
-        WhereIStopped(item)
-
         item.rating?.takeIf { it in 1..5 }?.let { rating ->
-            Section(stringResource(R.string.label_rating)) { RatingStars(rating) }
+            RatingStars(rating, Modifier.padding(horizontal = 4.dp))
         }
+
+        WhereIStopped(item)
 
         item.notes?.takeIf { it.isNotBlank() }?.let { notes ->
             Section(stringResource(R.string.field_notes)) {
@@ -169,7 +167,7 @@ private fun DetailsBody(item: WatchItem, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MetaChip(text: String, highlighted: Boolean = false) {
+private fun MetaChip(text: String, highlighted: Boolean = false, @DrawableRes icon: Int? = null) {
     Surface(
         shape = LidaShapes.small,
         color = if (highlighted) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
@@ -180,6 +178,10 @@ private fun MetaChip(text: String, highlighted: Boolean = false) {
             modifier = Modifier.height(32.dp).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (icon != null) {
+                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+            }
             Text(text, style = MaterialTheme.typography.labelLarge)
         }
     }
@@ -200,8 +202,10 @@ private fun WhereIStopped(item: WatchItem) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StopValue(stringResource(R.string.field_season), item.season?.toString() ?: none, Modifier.weight(1f), accent = true)
-                StopValue(stringResource(R.string.field_episode), item.episode?.toString() ?: none, Modifier.weight(1f), accent = true)
+                if (item.kind == Kind.SERIES) {
+                    StopValue(stringResource(R.string.field_season), item.season?.toString() ?: none, Modifier.weight(1f), accent = true)
+                    StopValue(stringResource(R.string.field_episode), item.episode?.toString() ?: none, Modifier.weight(1f), accent = true)
+                }
                 StopValue(stringResource(R.string.field_timestamp), item.timestamp ?: none, Modifier.weight(1f))
             }
             val date = remember(item.updatedAt) { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(item.updatedAt)) }

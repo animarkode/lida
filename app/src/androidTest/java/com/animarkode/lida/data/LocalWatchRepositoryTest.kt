@@ -7,11 +7,14 @@ import com.animarkode.lida.data.local.AppDatabase
 import com.animarkode.lida.data.model.EventType
 import com.animarkode.lida.data.model.Kind
 import com.animarkode.lida.data.model.WatchItem
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -102,19 +105,27 @@ class LocalWatchRepositoryTest {
         assertTrue(repo.observeItems().first().isEmpty())
     }
 
+    /** Real-time timeout: runTest would otherwise skip the wait on its virtual clock. */
+    private suspend fun receiveWithin(channel: Channel<WatchItem?>): WatchItem? =
+        withContext(Dispatchers.Default.limitedParallelism(1)) { withTimeout(5_000) { channel.receive() } }
+
     @Test
     fun observeItem_emitsUpdatesThenNullAfterDelete() = runTest {
         val item = series(season = 1, episode = 1)
         repo.save(item)
         val emissions = Channel<WatchItem?>(Channel.UNLIMITED)
-        val job = launch(Dispatchers.IO) { repo.observeItem(item.id).collect { emissions.send(it) } }
-
-        assertEquals("Severance", emissions.receive()?.title)
-        repo.save(item.copy(title = "Renamed"))
-        assertEquals("Renamed", emissions.receive()?.title)
-        repo.delete(item.id)
-        assertEquals(null, emissions.receive())
-        job.cancel()
+        val job = launch(Dispatchers.IO) {
+            repo.observeItem(item.id).distinctUntilChanged().collect { emissions.send(it) }
+        }
+        try {
+            assertEquals("Severance", receiveWithin(emissions)?.title)
+            repo.save(item.copy(title = "Renamed"))
+            assertEquals("Renamed", receiveWithin(emissions)?.title)
+            repo.delete(item.id)
+            assertEquals(null, receiveWithin(emissions))
+        } finally {
+            job.cancel()
+        }
     }
 
     @Test

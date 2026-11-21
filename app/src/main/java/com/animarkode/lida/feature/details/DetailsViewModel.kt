@@ -14,21 +14,16 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 class DetailsViewModel(
     savedStateHandle: SavedStateHandle,
-    private val repository: WatchRepository,
+    repository: WatchRepository,
 ) : ViewModel() {
     private val itemId: String = checkNotNull(savedStateHandle.get<String>("id")) { "Details needs an item id" }
 
     val uiState: StateFlow<DetailsUiState> = repository.observeItem(itemId)
         .map { item -> if (item == null) DetailsUiState.Missing else DetailsUiState.Content(item) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailsUiState.Loading)
-
-    fun onIncrementEpisode() {
-        viewModelScope.launch { repository.incrementEpisode(itemId) }
-    }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {

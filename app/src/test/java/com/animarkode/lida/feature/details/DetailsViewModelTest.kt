@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -67,15 +66,5 @@ class DetailsViewModelTest {
         vm.subscribe(backgroundScope)
 
         assertEquals(DetailsUiState.Missing, vm.uiState.value)
-    }
-
-    @Test
-    fun onIncrementEpisode_delegatesToRepository() = runTest {
-        val vm = vm(FakeWatchRepository(listOf(severance)), severance.id)
-        vm.subscribe(backgroundScope)
-
-        vm.onIncrementEpisode()
-
-        assertTrue((vm.uiState.value as DetailsUiState.Content).item.episode == 2)
     }
 }

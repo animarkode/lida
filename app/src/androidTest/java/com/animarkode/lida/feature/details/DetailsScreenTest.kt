@@ -39,9 +39,8 @@ class DetailsScreenTest {
         state: DetailsUiState = DetailsUiState.Content(ted),
         onBack: () -> Unit = {},
         onEdit: (String) -> Unit = {},
-        onIncrement: () -> Unit = {},
     ) = composeRule.setContent {
-        LidaTheme { DetailsContent(state, onBack = onBack, onEdit = onEdit, onIncrement = onIncrement) }
+        LidaTheme { DetailsContent(state, onBack = onBack, onEdit = onEdit) }
     }
 
     @Test
@@ -60,7 +59,6 @@ class DetailsScreenTest {
         composeRule.onNodeWithText(str(R.string.details_last_watched, date)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.field_notes)).assertIsDisplayed()
         composeRule.onNodeWithText("Skip the recap.").assertIsDisplayed()
-        composeRule.onNodeWithText(str(R.string.label_rating)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(str(R.string.rated_stars, 4)).assertIsDisplayed()
     }
 
@@ -96,7 +94,7 @@ class DetailsScreenTest {
     fun unrated_hidesTheRatingSection() {
         show(DetailsUiState.Content(ted.copy(rating = null)))
 
-        composeRule.onNodeWithText(str(R.string.label_rating)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(str(R.string.rated_stars, 4)).assertDoesNotExist()
     }
 
     @Test
@@ -114,5 +112,32 @@ class DetailsScreenTest {
         composeRule.waitForIdle()
 
         assertEquals(1, backs)
+    }
+
+    @Test
+    fun loading_doesNotCallBack() {
+        var backs = 0
+        show(DetailsUiState.Loading, onBack = { backs++ })
+
+        composeRule.waitForIdle()
+
+        assertEquals(0, backs)
+    }
+
+    @Test
+    fun movie_hidesSeasonAndEpisode_keepsTimecode() {
+        show(DetailsUiState.Content(ted.copy(kind = Kind.MOVIE, season = null, episode = null)))
+
+        composeRule.onNodeWithText(str(R.string.field_season)).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.field_episode)).assertDoesNotExist()
+        composeRule.onNodeWithText("24:10").assertIsDisplayed()
+    }
+
+    @Test
+    fun series_showsSeasonAndEpisodeLabels() {
+        show()
+
+        composeRule.onNodeWithText(str(R.string.field_season)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.field_episode)).assertIsDisplayed()
     }
 }

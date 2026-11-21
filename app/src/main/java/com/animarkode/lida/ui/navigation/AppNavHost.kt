@@ -27,6 +27,10 @@ private inline fun NavBackStackEntry.ifResumed(action: () -> Unit) {
     if (lifecycle.currentState == Lifecycle.State.RESUMED) action()
 }
 
+private inline fun NavBackStackEntry.ifStarted(action: () -> Unit) {
+    if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) action()
+}
+
 @Composable
 fun AppNavHost() {
     val navController = rememberNavController()
@@ -42,10 +46,10 @@ fun AppNavHost() {
             arguments = listOf(navArgument("id") { type = NavType.StringType }),
         ) { entry ->
             DetailsScreen(
-                // Not guarded by ifResumed: a deleted item makes this screen pop itself as soon as it is
-                // composed again under the Edit screen's exit transition, when it is not RESUMED yet.
-                // Popping by route is idempotent, so repeated calls can't pop the list as well.
-                onBack = { navController.popBackStack(DETAILS, inclusive = true) },
+                // STARTED, not RESUMED: a deleted item makes this screen pop itself as soon as it is composed
+                // again under the Edit screen's exit transition, when it is only STARTED. An entry that is
+                // already being popped has dropped below STARTED, so a double tap is ignored.
+                onBack = { entry.ifStarted { navController.popBackStack() } },
                 onEdit = { id -> entry.ifResumed { navController.navigate("edit?id=$id") } },
             )
         }
