@@ -149,6 +149,9 @@ fun AppNavHost() {
             exitTransition = { exitFor(slideTo = -1) },
             popEnterTransition = { enterFor(slideFrom = -1) },
             popExitTransition = { exitFor(slideTo = 1) },
+            // The system back gesture uses these instead of the pop transitions; sharing them keeps both paths identical.
+            predictivePopEnterTransition = { enterFor(slideFrom = -1) },
+            predictivePopExitTransition = { exitFor(slideTo = 1) },
             modifier = Modifier.padding(bottom).consumeWindowInsets(bottom),
         ) {
             composable(HOME) { entry ->
