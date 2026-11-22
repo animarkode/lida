@@ -94,17 +94,22 @@ private const val SLIDE_MS = 300
 
 private fun String?.isTab() = TopLevelTabs.any { it.route == this }
 
-/** Fade-through when both ends are top-level tabs, otherwise a shared-axis-like horizontal slide + fade. */
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.enterFor(slideFrom: Int): EnterTransition =
+/**
+ * Between two top-level tabs: a fade-through (fade out, then a delayed fade in), or with [seekable] a plain
+ * cross-fade over the same total duration. A system back gesture is seeked by the finger, and the fade-through
+ * would leave the screen empty for part of the gesture.
+ * Otherwise a shared-axis-like horizontal slide + fade.
+ */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.enterFor(slideFrom: Int, seekable: Boolean = false): EnterTransition =
     if (initialState.destination.route.isTab() && targetState.destination.route.isTab()) {
-        fadeIn(tween(FADE_IN_MS, delayMillis = FADE_OUT_MS))
+        if (seekable) fadeIn(tween(FADE_OUT_MS + FADE_IN_MS)) else fadeIn(tween(FADE_IN_MS, delayMillis = FADE_OUT_MS))
     } else {
         slideInHorizontally(tween(SLIDE_MS)) { slideFrom * it / 4 } + fadeIn(tween(SLIDE_MS))
     }
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.exitFor(slideTo: Int): ExitTransition =
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.exitFor(slideTo: Int, seekable: Boolean = false): ExitTransition =
     if (initialState.destination.route.isTab() && targetState.destination.route.isTab()) {
-        fadeOut(tween(FADE_OUT_MS))
+        fadeOut(tween(if (seekable) FADE_OUT_MS + FADE_IN_MS else FADE_OUT_MS))
     } else {
         slideOutHorizontally(tween(SLIDE_MS)) { slideTo * it / 4 } + fadeOut(tween(SLIDE_MS))
     }
@@ -150,8 +155,8 @@ fun AppNavHost() {
             popEnterTransition = { enterFor(slideFrom = -1) },
             popExitTransition = { exitFor(slideTo = 1) },
             // The system back gesture uses these instead of the pop transitions; sharing them keeps both paths identical.
-            predictivePopEnterTransition = { enterFor(slideFrom = -1) },
-            predictivePopExitTransition = { exitFor(slideTo = 1) },
+            predictivePopEnterTransition = { enterFor(slideFrom = -1, seekable = true) },
+            predictivePopExitTransition = { exitFor(slideTo = 1, seekable = true) },
             modifier = Modifier.padding(bottom).consumeWindowInsets(bottom),
         ) {
             composable(HOME) { entry ->

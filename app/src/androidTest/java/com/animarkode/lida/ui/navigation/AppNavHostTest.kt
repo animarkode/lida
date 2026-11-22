@@ -9,12 +9,12 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasNoClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -216,9 +216,31 @@ class AppNavHostTest {
         assertTrue("FAB bottom $fabBottom must not pass bar top $barTop", fabBottom <= barTop)
     }
 
+    /**
+     * Starts a predictive back gesture, seeks it to [progress], advances frames (bounded) until [ready], runs
+     * [atProgress], and always commits the gesture and restores the clock afterwards.
+     */
+    private fun withPredictiveBack(progress: Float, ready: () -> Boolean, atProgress: () -> Unit) {
+        val dispatcher = composeRule.activity.onBackPressedDispatcher
+        composeRule.mainClock.autoAdvance = false
+        try {
+            composeRule.runOnUiThread { dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT)) }
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.runOnUiThread { dispatcher.dispatchOnBackProgressed(BackEventCompat(0f, 0f, progress, BackEventCompat.EDGE_LEFT)) }
+            repeat(30) { if (!ready()) composeRule.mainClock.advanceTimeByFrame() }
+            atProgress()
+        } finally {
+            composeRule.runOnUiThread { dispatcher.onBackPressed() }
+            composeRule.mainClock.autoAdvance = true
+        }
+    }
+
     @Test
     fun predictiveBack_fromDetails_usesTheSameSlideAsInAppBack() {
         addTitle("Gesture ${System.nanoTime()}")
+        composeRule.waitForIdle()
+        val home = homeTitle()
+        val homeRestX = home.fetchSemanticsNode().positionInRoot.x
         openDetailsFromHome()
         composeRule.waitForIdle()
         val marker = composeRule.onNodeWithText(str(R.string.details_where_stopped))
@@ -226,22 +248,25 @@ class AppNavHostTest {
         val restWidth = marker.fetchSemanticsNode().boundsInRoot.width
         val width = composeRule.onRoot().fetchSemanticsNode().size.width
 
-        val dispatcher = composeRule.activity.onBackPressedDispatcher
-        composeRule.mainClock.autoAdvance = false
-        composeRule.runOnUiThread { dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT)) }
-        composeRule.mainClock.advanceTimeByFrame()
-        composeRule.runOnUiThread { dispatcher.dispatchOnBackProgressed(BackEventCompat(0f, 0f, 0.5f, BackEventCompat.EDGE_LEFT)) }
-        composeRule.mainClock.advanceTimeBy(100)
+        withPredictiveBack(
+            progress = 0.5f,
+            ready = { marker.fetchSemanticsNode().positionInRoot.x - restX > 0f },
+        ) {
+            // Our popExit slides right by up to width / 4 without scaling; the library's default predictive pop scales the screen down.
+            val shift = marker.fetchSemanticsNode().positionInRoot.x - restX
+            val midWidth = marker.fetchSemanticsNode().boundsInRoot.width
+            assertTrue("Details should slide right mid-gesture (shift $shift, width $width)", shift > width / 16f)
+            assertEquals("Details must not be scaled mid-gesture", restWidth, midWidth, 1f)
 
-        // Our popExit slides right by up to width / 4 without scaling; the library's default predictive pop scales the screen down.
-        val shift = marker.fetchSemanticsNode().positionInRoot.x - restX
-        val midWidth = marker.fetchSemanticsNode().boundsInRoot.width
-        assertTrue("Details should slide right mid-gesture (shift $shift, width $width)", shift > width / 16f)
-        assertEquals("Details must not be scaled mid-gesture", restWidth, midWidth, 1f)
+            // Our popEnter slides Home in from the left (starting at -width / 4); the default does not translate it.
+            val homeShift = home.fetchSemanticsNode().positionInRoot.x - homeRestX
+            assertTrue("Home should still be left of its resting place (shift $homeShift)", homeShift < -width / 64f)
+        }
 
-        composeRule.runOnUiThread { dispatcher.onBackPressed() }
-        composeRule.mainClock.autoAdvance = true
-        waitForHome()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText(str(R.string.details_where_stopped)).fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithText(str(R.string.details_where_stopped)).assertDoesNotExist()
         assertOnHome()
     }
 }
