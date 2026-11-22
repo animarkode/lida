@@ -39,10 +39,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.animarkode.lida.R
-import com.animarkode.lida.ui.components.AnimatedCounterText
 import com.animarkode.lida.data.model.Kind
 import com.animarkode.lida.data.model.Status
 import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.ui.components.AnimatedCounterText
 import com.animarkode.lida.ui.components.RatingStars
 import com.animarkode.lida.ui.theme.HeroShape
 import com.animarkode.lida.ui.theme.LidaShapes

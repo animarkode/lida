@@ -28,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -186,14 +187,16 @@ private fun HeroCard(item: WatchItem, onIncrement: () -> Unit, onOpen: () -> Uni
             if (isSeries || item.timestamp != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
                     if (isSeries) {
-                        AnimatedCounterText(
-                            if (item.episode != null) {
-                                stringResource(R.string.season_episode, item.season ?: 1, item.episode)
-                            } else {
-                                stringResource(R.string.season_episode_empty)
-                            },
-                            style = MaterialTheme.typography.numberLarge,
-                        )
+                        key(item.id) {
+                            AnimatedCounterText(
+                                if (item.episode != null) {
+                                    stringResource(R.string.season_episode, item.season ?: 1, item.episode)
+                                } else {
+                                    stringResource(R.string.season_episode_empty)
+                                },
+                                style = MaterialTheme.typography.numberLarge,
+                            )
+                        }
                     }
                     item.timestamp?.let { Text(it, style = MaterialTheme.typography.numberMedium) }
                 }

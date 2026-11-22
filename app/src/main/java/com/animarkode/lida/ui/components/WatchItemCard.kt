@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,15 +69,17 @@ fun WatchItemCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (item.kind == Kind.SERIES) {
-                    AnimatedCounterText(
-                        if (item.episode != null) {
-                            stringResource(R.string.season_episode, item.season ?: 1, item.episode)
-                        } else {
-                            stringResource(R.string.season_episode_empty)
-                        },
-                        style = MaterialTheme.typography.numberMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                    key(item.id) {
+                        AnimatedCounterText(
+                            if (item.episode != null) {
+                                stringResource(R.string.season_episode, item.season ?: 1, item.episode)
+                            } else {
+                                stringResource(R.string.season_episode_empty)
+                            },
+                            style = MaterialTheme.typography.numberMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
                 item.timestamp?.let { TimecodeChip(it) }
                 if (item.status == Status.FINISHED && item.rating != null && item.rating in 1..5) {

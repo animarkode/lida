@@ -1,7 +1,6 @@
 package com.animarkode.lida.feature.list
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +30,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -143,46 +141,51 @@ private fun FilterRow(state: ListUiState, onFilterChange: (Status) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         FilterOrder.forEach { status ->
-            val selected = status == state.filter
-            // M3 swaps chip colours instantly, so animate them here; the check icon appearing
-            // changes the chip width, which animateContentSize smooths.
-            val scheme = MaterialTheme.colorScheme
-            val container by animateColorAsState(
-                if (selected) scheme.secondaryContainer else Color.Transparent,
-                label = "chipContainer",
-            )
-            val content by animateColorAsState(
-                if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
-                label = "chipContent",
-            )
-            FilterChip(
-                selected = selected,
+            StatusFilterChip(
+                label = stringResource(filterLabel(status)),
+                count = state.counts[status] ?: 0,
+                selected = status == state.filter,
                 onClick = { onFilterChange(status) },
-                modifier = Modifier.animateContentSize(),
-                label = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(filterLabel(status)))
-                        Text(
-                            (state.counts[status] ?: 0).toString(),
-                            style = MaterialTheme.typography.numberSmall,
-                        )
-                    }
-                },
-                leadingIcon = if (selected) {
-                    { Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp)) }
-                } else {
-                    null
-                },
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = container,
-                    labelColor = content,
-                    selectedContainerColor = container,
-                    selectedLabelColor = content,
-                    selectedLeadingIconColor = content,
-                ),
             )
         }
     }
+}
+
+/** One chip; owns its colour animation so only this chip recomposes while it runs. */
+@Composable
+private fun StatusFilterChip(label: String, count: Int, selected: Boolean, onClick: () -> Unit) {
+    // M3 swaps chip colours instantly, so animate them here (the leading icon width is already animated by M3).
+    val scheme = MaterialTheme.colorScheme
+    val container by animateColorAsState(
+        if (selected) scheme.secondaryContainer else scheme.secondaryContainer.copy(alpha = 0f),
+        label = "chipContainer",
+    )
+    val content by animateColorAsState(
+        if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+        label = "chipContent",
+    )
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(label)
+                Text(count.toString(), style = MaterialTheme.typography.numberSmall)
+            }
+        },
+        leadingIcon = if (selected) {
+            { Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp)) }
+        } else {
+            null
+        },
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = container,
+            labelColor = content,
+            selectedContainerColor = container,
+            selectedLabelColor = content,
+            selectedLeadingIconColor = content,
+        ),
+    )
 }
 
 @Composable
