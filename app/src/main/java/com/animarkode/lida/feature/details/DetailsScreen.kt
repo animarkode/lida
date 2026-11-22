@@ -136,7 +136,12 @@ private fun DetailsBody(item: WatchItem, modifier: Modifier = Modifier) {
                 Status.PLANNED -> R.string.status_planned
                 Status.FINISHED -> R.string.status_finished
             }
-            MetaChip(stringResource(statusLabel), highlighted = true, icon = R.drawable.ic_play)
+            // Details.dc.html shows the play glyph on the "Watching" chip only.
+            MetaChip(
+                stringResource(statusLabel),
+                highlighted = true,
+                icon = if (item.status == Status.WATCHING) R.drawable.ic_play else null,
+            )
             MetaChip(stringResource(if (item.kind == Kind.SERIES) R.string.kind_series else R.string.kind_movie))
             item.platform?.takeIf { it.isNotBlank() }?.let { MetaChip(it) }
         }

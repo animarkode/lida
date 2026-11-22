@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Ліда</string>
     <string name="library_title">Бібліотека</string>
     <string name="filter_watching">Дивлюсь</string>
@@ -66,5 +66,32 @@
         <item quantity="few">Виправ %d поля, щоб зберегти</item>
         <item quantity="many">Виправ %d полів, щоб зберегти</item>
         <item quantity="other">Виправ %d поля, щоб зберегти</item>
+    </plurals>
+    <string name="nav_home">Головна</string>
+    <string name="nav_library">Бібліотека</string>
+    <string name="home_title">Зараз дивлюсь</string>
+    <string name="home_continue">Продовжити</string>
+    <string name="home_details">Докладніше</string>
+    <string name="home_up_next">Далі</string>
+    <string name="home_this_month">Цього місяця</string>
+    <string name="home_empty_title">Нічого не триває</string>
+    <string name="home_empty_hint">Почни назву, і вона з\'явиться тут, щоб продовжити одним дотиком.</string>
+    <plurals name="stat_episodes" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Серія</item>
+        <item quantity="few">Серії</item>
+        <item quantity="many">Серій</item>
+        <item quantity="other">Серії</item>
+    </plurals>
+    <plurals name="stat_movies" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Фільм</item>
+        <item quantity="few">Фільми</item>
+        <item quantity="many">Фільмів</item>
+        <item quantity="other">Фільму</item>
+    </plurals>
+    <plurals name="stat_finished" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Завершено</item>
+        <item quantity="few">Завершено</item>
+        <item quantity="many">Завершено</item>
+        <item quantity="other">Завершено</item>
     </plurals>
 </resources>

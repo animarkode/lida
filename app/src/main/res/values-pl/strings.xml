@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Lida</string>
     <string name="library_title">Biblioteka</string>
     <string name="filter_watching">Oglądam</string>
@@ -66,5 +66,32 @@
         <item quantity="few">Popraw %d pola, aby zapisać</item>
         <item quantity="many">Popraw %d pól, aby zapisać</item>
         <item quantity="other">Popraw %d pola, aby zapisać</item>
+    </plurals>
+    <string name="nav_home">Start</string>
+    <string name="nav_library">Biblioteka</string>
+    <string name="home_title">Teraz oglądam</string>
+    <string name="home_continue">Kontynuuj</string>
+    <string name="home_details">Szczegóły</string>
+    <string name="home_up_next">Dalej</string>
+    <string name="home_this_month">W tym miesiącu</string>
+    <string name="home_empty_title">Nic w toku</string>
+    <string name="home_empty_hint">Zacznij tytuł, a pojawi się tutaj, gotowy do kontynuacji jednym dotknięciem.</string>
+    <plurals name="stat_episodes" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Odcinek</item>
+        <item quantity="few">Odcinki</item>
+        <item quantity="many">Odcinków</item>
+        <item quantity="other">Odcinka</item>
+    </plurals>
+    <plurals name="stat_movies" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Film</item>
+        <item quantity="few">Filmy</item>
+        <item quantity="many">Filmów</item>
+        <item quantity="other">Filmu</item>
+    </plurals>
+    <plurals name="stat_finished" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Ukończony</item>
+        <item quantity="few">Ukończone</item>
+        <item quantity="many">Ukończonych</item>
+        <item quantity="other">Ukończonego</item>
     </plurals>
 </resources>

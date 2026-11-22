@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.animarkode.lida.data.local.AppDatabase
 import com.animarkode.lida.data.model.EventType
 import com.animarkode.lida.data.model.Kind
+import com.animarkode.lida.data.model.Status
 import com.animarkode.lida.data.model.WatchItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -131,5 +132,45 @@ class LocalWatchRepositoryTest {
     @Test
     fun observeItem_unknownIdEmitsNull() = runTest {
         assertEquals(null, repo.observeItem("missing").first())
+    }
+
+    @Test
+    fun save_writesFinishedEventOnceOnTransition() = runTest {
+        val item = series()
+        now = 10
+        repo.save(item)
+        assertTrue(db.watchEventDao().getForItem(item.id).isEmpty())
+
+        now = 20
+        repo.save(item.copy(status = Status.FINISHED))
+        now = 30
+        repo.save(item.copy(status = Status.FINISHED, notes = "again"))
+
+        val events = db.watchEventDao().getForItem(item.id)
+        assertEquals(listOf(EventType.FINISHED), events.map { it.type })
+        assertEquals(20L, events[0].at)
+    }
+
+    @Test
+    fun save_newItemSavedAsFinishedWritesOneEvent() = runTest {
+        val item = series().copy(status = Status.FINISHED)
+        now = 5
+        repo.save(item)
+
+        assertEquals(listOf(EventType.FINISHED), db.watchEventDao().getForItem(item.id).map { it.type })
+    }
+
+    @Test
+    fun observeEventsSince_filtersByTime() = runTest {
+        val item = series(season = 1, episode = 1)
+        now = 100
+        repo.save(item)
+        now = 200
+        repo.incrementEpisode(item.id)
+        now = 300
+        repo.incrementEpisode(item.id)
+
+        assertEquals(listOf(200L, 300L), repo.observeEventsSince(200).first().map { it.at })
+        assertEquals(listOf(300L), repo.observeEventsSince(201).first().map { it.at })
     }
 }

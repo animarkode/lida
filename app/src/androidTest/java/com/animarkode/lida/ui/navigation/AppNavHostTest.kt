@@ -1,7 +1,12 @@
 package com.animarkode.lida.ui.navigation
 
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasNoClickAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -33,7 +38,10 @@ class AppNavHostTest {
     @After
     fun cleanAfter() = clearLibrary()
 
-    /** Soft-deletes every item through the app's repository so tests don't depend on each other. */
+    /**
+     * Soft-deletes every item in the REAL debug database (the app's own repository, not an in-memory one),
+     * so tests don't depend on each other. Running this suite therefore hides any titles on the device.
+     */
     private fun clearLibrary() = runBlocking {
         val repo = (composeRule.activity.application as LidaApp).container.watchRepository
         repo.observeItems().first().forEach { repo.delete(it.id) }
@@ -41,8 +49,68 @@ class AppNavHostTest {
 
     private fun str(id: Int) = composeRule.activity.getString(id)
 
+    private fun navItem(labelRes: Int): SemanticsNodeInteraction =
+        composeRule.onNode(hasText(str(labelRes)) and hasClickAction())
+
+    private fun homeTitle() = composeRule.onNodeWithText(str(R.string.home_title))
+
+    /** The Library top-bar title; the bottom-bar item with the same text is clickable, the title is not. */
+    private fun libraryTitleMatcher() = hasText(str(R.string.library_title)) and hasNoClickAction()
+
+    private fun assertOnHome() = homeTitle().assertIsDisplayed()
+
+    private fun assertOnLibrary() = composeRule.onNode(libraryTitleMatcher()).assertIsDisplayed()
+
+    private fun waitForHome() = composeRule.waitUntil(5_000) {
+        composeRule.onAllNodesWithText(str(R.string.home_title)).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    /** From the empty Home: adds a title through the Edit screen and waits until Home shows again. */
+    private fun addTitle(title: String) {
+        composeRule.onNodeWithText(str(R.string.add_title)).performClick()
+        composeRule.onNodeWithText(str(R.string.field_title)).performTextInput(title)
+        composeRule.onNodeWithText(str(R.string.field_platform)).performScrollTo().performTextInput("Max")
+        composeRule.onNodeWithText(str(R.string.save)).performClick()
+        waitForHome()
+        composeRule.onNodeWithText(title).assertIsDisplayed()
+    }
+
+    private fun openDetailsFromHome() {
+        composeRule.onNodeWithText(str(R.string.home_details)).performClick()
+        composeRule.onNodeWithText(str(R.string.details_where_stopped)).assertIsDisplayed()
+    }
+
     @Test
-    fun doubleTapBack_onEditScreen_returnsToList() {
+    fun startsOnHome_withBothTabs() {
+        assertOnHome()
+        navItem(R.string.nav_home).assertIsSelected()
+        navItem(R.string.nav_library).assertIsDisplayed()
+    }
+
+    @Test
+    fun bottomNav_switchesToLibraryAndBack_reselectIsHarmless() {
+        navItem(R.string.nav_library).performClick()
+        assertOnLibrary()
+        navItem(R.string.nav_library).assertIsSelected()
+
+        navItem(R.string.nav_library).performClick() // reselect: nothing happens
+        assertOnLibrary()
+
+        navItem(R.string.nav_home).performClick()
+        assertOnHome()
+        navItem(R.string.nav_home).assertIsSelected()
+    }
+
+    @Test
+    fun bottomBar_isHiddenOnEditScreen() {
+        composeRule.onNodeWithText(str(R.string.add_title)).performClick()
+        composeRule.onNodeWithText(str(R.string.edit_title_new)).assertIsDisplayed()
+
+        composeRule.waitUntil(5_000) { composeRule.onAllNodes(hasText(str(R.string.nav_home)) and hasClickAction()).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun doubleTapBack_onEditScreen_returnsToHome() {
         composeRule.onNodeWithText(str(R.string.add_title)).performClick()
         composeRule.onNodeWithText(str(R.string.edit_title_new)).assertIsDisplayed()
 
@@ -51,26 +119,13 @@ class AppNavHostTest {
             click()
         }
 
-        composeRule.onNodeWithText(str(R.string.library_title)).assertIsDisplayed()
-    }
-
-    private fun addTitle(title: String) {
-        composeRule.onNodeWithText(str(R.string.add_title)).performClick()
-        composeRule.onNodeWithText(str(R.string.field_title)).performTextInput(title)
-        composeRule.onNodeWithText(str(R.string.field_platform)).performScrollTo().performTextInput("Max")
-        composeRule.onNodeWithText(str(R.string.save)).performClick()
-        composeRule.waitUntil(5_000) {
-            composeRule.onAllNodesWithText(str(R.string.library_title)).fetchSemanticsNodes().isNotEmpty()
-        }
+        assertOnHome()
     }
 
     @Test
-    fun cardToDetailsToEditAndBack_returnsThroughDetailsToList() {
-        val title = "Flow ${System.nanoTime()}"
-        addTitle(title)
-
-        composeRule.onNodeWithText(title).performClick()
-        composeRule.onNodeWithText(str(R.string.details_where_stopped)).assertIsDisplayed()
+    fun homeToDetailsToEditAndBack_returnsThroughDetailsToHome() {
+        addTitle("Flow ${System.nanoTime()}")
+        openDetailsFromHome()
 
         composeRule.onNodeWithContentDescription(str(R.string.edit_entry)).performClick()
         composeRule.onNodeWithText(str(R.string.edit_title_existing)).assertIsDisplayed()
@@ -79,13 +134,28 @@ class AppNavHostTest {
         composeRule.onNodeWithText(str(R.string.details_where_stopped)).assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription(str(R.string.back)).performClick()
-        composeRule.onNodeWithText(str(R.string.library_title)).assertIsDisplayed()
+        assertOnHome()
     }
 
     @Test
-    fun doubleTapBack_onDetailsScreen_returnsToListOnly() {
-        val title = "Double ${System.nanoTime()}"
+    fun doubleTapBack_onDetailsOpenedFromHome_returnsToHomeOnly() {
+        addTitle("Double ${System.nanoTime()}")
+        openDetailsFromHome()
+
+        composeRule.onNodeWithContentDescription(str(R.string.back)).performTouchInput {
+            click()
+            click()
+        }
+
+        assertOnHome()
+    }
+
+    @Test
+    fun doubleTapBack_onDetailsOpenedFromLibrary_returnsToLibraryOnly() {
+        val title = "Shelf ${System.nanoTime()}"
         addTitle(title)
+        navItem(R.string.nav_library).performClick()
+        assertOnLibrary()
         composeRule.onNodeWithText(title).performClick()
         composeRule.onNodeWithText(str(R.string.details_where_stopped)).assertIsDisplayed()
 
@@ -94,21 +164,19 @@ class AppNavHostTest {
             click()
         }
 
-        composeRule.onNodeWithText(str(R.string.library_title)).assertIsDisplayed()
+        assertOnLibrary()
+        navItem(R.string.nav_library).assertIsSelected()
     }
 
     @Test
-    fun deleteFromEdit_returnsThroughDetailsToList() {
+    fun deleteFromEdit_returnsThroughDetailsToHome() {
         val title = "Gone ${System.nanoTime()}"
         addTitle(title)
-
-        composeRule.onNodeWithText(title).performClick()
+        openDetailsFromHome()
         composeRule.onNodeWithContentDescription(str(R.string.edit_entry)).performClick()
         composeRule.onNodeWithText(str(R.string.delete_entry)).performScrollTo().performClick()
 
-        composeRule.waitUntil(5_000) {
-            composeRule.onAllNodesWithText(str(R.string.library_title)).fetchSemanticsNodes().isNotEmpty()
-        }
+        waitForHome()
         composeRule.onNodeWithText(title).assertDoesNotExist()
     }
 }

@@ -133,7 +133,7 @@ private fun TimecodeChip(timestamp: String) {
 
 /** "Series · Platform · 2 days ago"; a missing platform is omitted. */
 @Composable
-private fun metaText(item: WatchItem): String {
+internal fun metaText(item: WatchItem): String {
     val kind = stringResource(if (item.kind == Kind.SERIES) R.string.kind_series else R.string.kind_movie)
     val justNow = stringResource(R.string.just_now)
     val whenText = remember(item.updatedAt, justNow) {

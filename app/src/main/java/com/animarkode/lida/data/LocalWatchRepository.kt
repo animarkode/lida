@@ -3,6 +3,7 @@ package com.animarkode.lida.data
 import androidx.room.withTransaction
 import com.animarkode.lida.data.local.AppDatabase
 import com.animarkode.lida.data.model.EventType
+import com.animarkode.lida.data.model.Status
 import com.animarkode.lida.data.model.WatchEvent
 import com.animarkode.lida.data.model.WatchItem
 import kotlinx.coroutines.flow.Flow
@@ -20,7 +21,16 @@ class LocalWatchRepository(
 
     override suspend fun getItem(id: String): WatchItem? = items.getActive(id)
 
-    override suspend fun save(item: WatchItem) = items.upsert(item.copy(updatedAt = clock()))
+    override fun observeEventsSince(from: Long): Flow<List<WatchEvent>> = events.observeSince(from)
+
+    override suspend fun save(item: WatchItem) = db.withTransaction {
+        val now = clock()
+        val previous = items.getActive(item.id)
+        items.upsert(item.copy(updatedAt = now))
+        if (item.status == Status.FINISHED && previous?.status != Status.FINISHED) {
+            events.insert(WatchEvent(itemId = item.id, at = now, type = EventType.FINISHED))
+        }
+    }
 
     override suspend fun incrementEpisode(id: String) = db.withTransaction {
         val item = items.getActive(id) ?: return@withTransaction

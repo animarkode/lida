@@ -65,4 +65,25 @@
         <item quantity="one">Fix %d field to save</item>
         <item quantity="other">Fix %d fields to save</item>
     </plurals>
+    <string name="nav_home">Home</string>
+    <string name="nav_library">Library</string>
+    <string name="home_title">Currently watching</string>
+    <string name="home_continue">Continue</string>
+    <string name="home_details">Details</string>
+    <string name="home_up_next">Up next</string>
+    <string name="home_this_month">This month</string>
+    <string name="home_empty_title">Nothing in progress</string>
+    <string name="home_empty_hint">Start a title and it shows up here, ready to pick up in one tap.</string>
+    <plurals name="stat_episodes">
+        <item quantity="one">Episode</item>
+        <item quantity="other">Episodes</item>
+    </plurals>
+    <plurals name="stat_movies">
+        <item quantity="one">Movie</item>
+        <item quantity="other">Movies</item>
+    </plurals>
+    <plurals name="stat_finished">
+        <item quantity="one">Finished</item>
+        <item quantity="other">Finished</item>
+    </plurals>
 </resources>
