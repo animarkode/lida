@@ -68,7 +68,7 @@ fun WatchItemCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (item.kind == Kind.SERIES) {
-                    Text(
+                    AnimatedCounterText(
                         if (item.episode != null) {
                             stringResource(R.string.season_episode, item.season ?: 1, item.episode)
                         } else {

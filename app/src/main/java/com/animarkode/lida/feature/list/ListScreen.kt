@@ -1,5 +1,7 @@
 package com.animarkode.lida.feature.list
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -141,9 +144,21 @@ private fun FilterRow(state: ListUiState, onFilterChange: (Status) -> Unit) {
     ) {
         FilterOrder.forEach { status ->
             val selected = status == state.filter
+            // M3 swaps chip colours instantly, so animate them here; the check icon appearing
+            // changes the chip width, which animateContentSize smooths.
+            val scheme = MaterialTheme.colorScheme
+            val container by animateColorAsState(
+                if (selected) scheme.secondaryContainer else Color.Transparent,
+                label = "chipContainer",
+            )
+            val content by animateColorAsState(
+                if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+                label = "chipContent",
+            )
             FilterChip(
                 selected = selected,
                 onClick = { onFilterChange(status) },
+                modifier = Modifier.animateContentSize(),
                 label = {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(filterLabel(status)))
@@ -159,9 +174,11 @@ private fun FilterRow(state: ListUiState, onFilterChange: (Status) -> Unit) {
                     null
                 },
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    containerColor = container,
+                    labelColor = content,
+                    selectedContainerColor = container,
+                    selectedLabelColor = content,
+                    selectedLeadingIconColor = content,
                 ),
             )
         }

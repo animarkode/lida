@@ -44,6 +44,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.animarkode.lida.R
 import com.animarkode.lida.data.model.Kind
 import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.ui.components.AnimatedCounterText
 import com.animarkode.lida.ui.components.metaText
 import com.animarkode.lida.ui.theme.HeroShape
 import com.animarkode.lida.ui.theme.numberLarge
@@ -103,7 +104,9 @@ fun HomeContent(
                 Text(
                     stringResource(R.string.home_title),
                     style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.semantics { heading() }.padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
+                    modifier = Modifier
+                        .semantics { heading() }
+                        .padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
                 )
             }
             item(key = "hero") {
@@ -122,7 +125,9 @@ fun HomeContent(
                         stringResource(R.string.home_up_next),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.semantics { heading() }.padding(start = 4.dp, bottom = 6.dp),
+                        modifier = Modifier
+                            .semantics { heading() }
+                            .padding(start = 4.dp, bottom = 6.dp),
                     )
                 }
                 itemsIndexed(state.upNext, key = { _, item -> item.id }) { index, item ->
@@ -142,7 +147,9 @@ fun HomeContent(
                     stringResource(R.string.home_this_month),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.semantics { heading() }.padding(start = 4.dp, top = 22.dp, bottom = 10.dp),
+                    modifier = Modifier
+                        .semantics { heading() }
+                        .padding(start = 4.dp, top = 22.dp, bottom = 10.dp),
                 )
             }
             item(key = "stats") { StatsRow(state.stats) }
@@ -179,7 +186,7 @@ private fun HeroCard(item: WatchItem, onIncrement: () -> Unit, onOpen: () -> Uni
             if (isSeries || item.timestamp != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
                     if (isSeries) {
-                        Text(
+                        AnimatedCounterText(
                             if (item.episode != null) {
                                 stringResource(R.string.season_episode, item.season ?: 1, item.episode)
                             } else {

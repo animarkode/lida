@@ -1,5 +1,6 @@
 package com.animarkode.lida.feature.list
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
@@ -110,6 +111,35 @@ class ListScreenTest {
         composeRule.onNodeWithText("S2 · E5").assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.watched_episode, 5)).performClick()
         assertEquals(item.id, clicked)
+    }
+
+    @Test
+    fun incrementingEpisode_animatesCounterThenSettlesOnNewValue() {
+        val item = WatchItem(title = "Severance", kind = Kind.SERIES, season = 2, episode = 5, updatedAt = 1)
+        val state = mutableStateOf(stateOf(item))
+        composeRule.setContent {
+            LidaTheme {
+                ListContent(
+                    state = state.value,
+                    onAdd = {},
+                    onOpen = {},
+                    onIncrement = { state.value = stateOf(item.copy(episode = 6)) },
+                    onFilterChange = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText("S2 · E5").assertIsDisplayed()
+
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNodeWithText(str(R.string.watched_episode, 5)).performClick()
+        composeRule.mainClock.advanceTimeBy(50)
+        // Mid-transition the outgoing and the incoming counter are both composed.
+        composeRule.onNodeWithText("S2 · E5").assertExists()
+        composeRule.onNodeWithText("S2 · E6").assertExists()
+
+        composeRule.mainClock.advanceTimeBy(2_000)
+        composeRule.onNodeWithText("S2 · E5").assertDoesNotExist()
+        composeRule.onNodeWithText("S2 · E6").assertIsDisplayed()
     }
 
     @Test

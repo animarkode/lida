@@ -2,6 +2,19 @@ package com.animarkode.lida.ui.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -13,9 +26,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
@@ -36,9 +50,10 @@ import com.animarkode.lida.feature.list.ListScreen
 private const val HOME = "home"
 private const val LIBRARY = "list"
 private const val DETAILS = "details/{id}"
-/** Test tag of the bottom navigation bar. */
-const val BOTTOM_BAR_TAG = "bottom_nav"
 private const val EDIT = "edit?id={id}"
+
+/** Test tag of the bottom navigation bar. */
+internal const val BOTTOM_BAR_TAG = "bottom_nav"
 
 /** Route to the details screen of the item with [id]. */
 fun detailsRoute(id: String) = "details/$id"
@@ -73,6 +88,27 @@ private fun NavController.popIfCurrent(entry: NavBackStackEntry) {
     }
 }
 
+private const val FADE_OUT_MS = 90
+private const val FADE_IN_MS = 210
+private const val SLIDE_MS = 300
+
+private fun String?.isTab() = TopLevelTabs.any { it.route == this }
+
+/** Fade-through when both ends are top-level tabs, otherwise a shared-axis-like horizontal slide + fade. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.enterFor(slideFrom: Int): EnterTransition =
+    if (initialState.destination.route.isTab() && targetState.destination.route.isTab()) {
+        fadeIn(tween(FADE_IN_MS, delayMillis = FADE_OUT_MS))
+    } else {
+        slideInHorizontally(tween(SLIDE_MS)) { slideFrom * it / 4 } + fadeIn(tween(SLIDE_MS))
+    }
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.exitFor(slideTo: Int): ExitTransition =
+    if (initialState.destination.route.isTab() && targetState.destination.route.isTab()) {
+        fadeOut(tween(FADE_OUT_MS))
+    } else {
+        slideOutHorizontally(tween(SLIDE_MS)) { slideTo * it / 4 } + fadeOut(tween(SLIDE_MS))
+    }
+
 @Composable
 fun AppNavHost() {
     val navController = rememberNavController()
@@ -85,7 +121,13 @@ fun AppNavHost() {
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            if (showBottomBar) {
+            // Animating the bar also animates the Scaffold's bottom padding with it, so the screens
+            // resize smoothly instead of jumping by the bar height.
+            AnimatedVisibility(
+                visible = showBottomBar,
+                enter = expandVertically(expandFrom = Alignment.Top) + slideInVertically { it },
+                exit = shrinkVertically(shrinkTowards = Alignment.Top) + slideOutVertically { it },
+            ) {
                 NavigationBar(modifier = Modifier.testTag(BOTTOM_BAR_TAG)) {
                     TopLevelTabs.forEach { tab ->
                         NavigationBarItem(
@@ -103,6 +145,10 @@ fun AppNavHost() {
         NavHost(
             navController = navController,
             startDestination = HOME,
+            enterTransition = { enterFor(slideFrom = 1) },
+            exitTransition = { exitFor(slideTo = -1) },
+            popEnterTransition = { enterFor(slideFrom = -1) },
+            popExitTransition = { exitFor(slideTo = 1) },
             modifier = Modifier.padding(bottom).consumeWindowInsets(bottom),
         ) {
             composable(HOME) { entry ->

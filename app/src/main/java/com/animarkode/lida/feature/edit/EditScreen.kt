@@ -1,6 +1,7 @@
 package com.animarkode.lida.feature.edit
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +39,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SingleChoiceSegmentedButtonRowScope
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,6 +53,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -320,14 +324,45 @@ private fun <T> SegmentGroup(
         )
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             options.forEachIndexed { index, (value, text) ->
-                SegmentedButton(
+                Segment(
                     selected = selected == value,
                     onClick = { onSelect(value) },
                     shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                ) { Text(stringResource(text)) }
+                    text = text,
+                )
             }
         }
     }
+}
+
+/** A segment whose fill and text colour fade between states (M3 swaps them instantly). */
+@Composable
+private fun SingleChoiceSegmentedButtonRowScope.Segment(
+    selected: Boolean,
+    onClick: () -> Unit,
+    shape: Shape,
+    @StringRes text: Int,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val container by animateColorAsState(
+        if (selected) scheme.secondaryContainer else Color.Transparent,
+        label = "segmentContainer",
+    )
+    val content by animateColorAsState(
+        if (selected) scheme.onSecondaryContainer else scheme.onSurface,
+        label = "segmentContent",
+    )
+    SegmentedButton(
+        selected = selected,
+        onClick = onClick,
+        shape = shape,
+        colors = SegmentedButtonDefaults.colors(
+            activeContainerColor = container,
+            inactiveContainerColor = container,
+            activeContentColor = content,
+            inactiveContentColor = content,
+        ),
+    ) { Text(stringResource(text)) }
 }
 
 @Composable

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.animarkode.lida.R
+import com.animarkode.lida.ui.components.AnimatedCounterText
 import com.animarkode.lida.data.model.Kind
 import com.animarkode.lida.data.model.Status
 import com.animarkode.lida.data.model.WatchItem
@@ -227,7 +228,7 @@ private fun WhereIStopped(item: WatchItem) {
 private fun StopValue(label: String, value: String, modifier: Modifier = Modifier, accent: Boolean = false) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
+        AnimatedCounterText(
             value,
             style = MaterialTheme.typography.numberLarge,
             color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
