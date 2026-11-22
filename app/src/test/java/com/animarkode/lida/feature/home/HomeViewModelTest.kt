@@ -112,6 +112,21 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun stats_countATitleFinishedTwiceInTheSameMonthOnce_episodesStayPerEvent() = runTest {
+        val movie = item("Dune", 1, status = Status.FINISHED, kind = Kind.MOVIE)
+        val repo = FakeWatchRepository(listOf(movie))
+        // finished -> watching -> finished again, all in March
+        repo.addEvent(WatchEvent(itemId = movie.id, at = millis(2026, 3, 2), type = EventType.FINISHED))
+        repo.addEvent(WatchEvent(itemId = movie.id, at = millis(2026, 3, 9), type = EventType.FINISHED))
+        repo.addEvent(WatchEvent(itemId = movie.id, at = millis(2026, 3, 3), type = EventType.EPISODE_WATCHED))
+        repo.addEvent(WatchEvent(itemId = movie.id, at = millis(2026, 3, 4), type = EventType.EPISODE_WATCHED))
+        val vm = vm(repo)
+        vm.subscribe(backgroundScope)
+
+        assertEquals(MonthStats(episodes = 2, finished = 1, movies = 1), vm.uiState.value.stats)
+    }
+
+    @Test
     fun stats_ignoreEventsOfDeletedItems() = runTest {
         val gone = item("Gone", 1, deleted = true)
         val kept = item("Kept", 2)

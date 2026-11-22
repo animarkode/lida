@@ -1,6 +1,9 @@
 package com.animarkode.lida.feature.home
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -96,12 +99,39 @@ class HomeScreenTest {
         show(HomeUiState(hero = hero, stats = MonthStats(episodes = 4, finished = 1, movies = 3), isLoading = false))
 
         composeRule.onNodeWithText(str(R.string.home_this_month)).assertIsDisplayed()
-        composeRule.onNodeWithText("4").assertIsDisplayed()
-        composeRule.onNodeWithText(plural(R.plurals.stat_episodes, 4)).assertIsDisplayed()
-        composeRule.onNodeWithText("3").assertIsDisplayed()
-        composeRule.onNodeWithText(plural(R.plurals.stat_movies, 3)).assertIsDisplayed()
-        composeRule.onNodeWithText("1").assertIsDisplayed()
-        composeRule.onNodeWithText(plural(R.plurals.stat_finished, 1)).assertIsDisplayed()
+        // Each tile is one merged node, so TalkBack reads number and label together.
+        composeRule.onNode(hasText("4") and hasText(plural(R.plurals.stat_episodes, 4))).assertIsDisplayed()
+        composeRule.onNode(hasText("3") and hasText(plural(R.plurals.stat_movies, 3))).assertIsDisplayed()
+        composeRule.onNode(hasText("1") and hasText(plural(R.plurals.stat_finished, 1))).assertIsDisplayed()
+    }
+
+    private fun isHeading(text: String) =
+        hasText(text) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+
+    @Test
+    fun sectionTitles_areHeadings() {
+        show(HomeUiState(hero = hero, upNext = listOf(other), isLoading = false))
+
+        composeRule.onNode(isHeading(str(R.string.home_title))).assertIsDisplayed()
+        composeRule.onNode(isHeading(str(R.string.home_up_next))).assertIsDisplayed()
+        composeRule.onNode(isHeading(str(R.string.home_this_month))).assertIsDisplayed()
+    }
+
+    @Test
+    fun loadingState_showsNothing() {
+        show(HomeUiState(hero = hero, isLoading = true))
+
+        composeRule.onNodeWithText(str(R.string.home_title)).assertDoesNotExist()
+        composeRule.onNodeWithText("Ted Lasso").assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.home_empty_title)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(str(R.string.add_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun fab_isAbsentWithoutHero() {
+        show(HomeUiState(isLoading = false))
+
+        composeRule.onNodeWithContentDescription(str(R.string.add_title)).assertDoesNotExist()
     }
 
     @Test

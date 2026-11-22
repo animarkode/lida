@@ -54,7 +54,8 @@ class HomeViewModel(
         val watching = items.filter { it.status == Status.WATCHING }.sortedByDescending { it.updatedAt }
         val byId = items.associateBy { it.id } // active items only: events of deleted items drop out
         val live = events.filter { it.itemId in byId }
-        val finished = live.filter { it.type == EventType.FINISHED }
+        // A title finished, reopened and finished again in the same month still counts once.
+        val finished = live.filter { it.type == EventType.FINISHED }.distinctBy { it.itemId }
         return HomeUiState(
             hero = watching.firstOrNull(),
             upNext = watching.drop(1),

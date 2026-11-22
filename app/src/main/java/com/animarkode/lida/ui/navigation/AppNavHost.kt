@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
@@ -35,6 +36,8 @@ import com.animarkode.lida.feature.list.ListScreen
 private const val HOME = "home"
 private const val LIBRARY = "list"
 private const val DETAILS = "details/{id}"
+/** Test tag of the bottom navigation bar. */
+const val BOTTOM_BAR_TAG = "bottom_nav"
 private const val EDIT = "edit?id={id}"
 
 /** Route to the details screen of the item with [id]. */
@@ -83,7 +86,7 @@ fun AppNavHost() {
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
+                NavigationBar(modifier = Modifier.testTag(BOTTOM_BAR_TAG)) {
                     TopLevelTabs.forEach { tab ->
                         NavigationBarItem(
                             selected = currentRoute == tab.route,

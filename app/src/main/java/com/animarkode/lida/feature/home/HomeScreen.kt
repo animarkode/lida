@@ -1,5 +1,6 @@
 package com.animarkode.lida.feature.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
@@ -28,9 +30,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -98,7 +103,7 @@ fun HomeContent(
                 Text(
                     stringResource(R.string.home_title),
                     style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
+                    modifier = Modifier.semantics { heading() }.padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
                 )
             }
             item(key = "hero") {
@@ -117,7 +122,7 @@ fun HomeContent(
                         stringResource(R.string.home_up_next),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+                        modifier = Modifier.semantics { heading() }.padding(start = 4.dp, bottom = 6.dp),
                     )
                 }
                 itemsIndexed(state.upNext, key = { _, item -> item.id }) { index, item ->
@@ -137,7 +142,7 @@ fun HomeContent(
                     stringResource(R.string.home_this_month),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 10.dp),
+                    modifier = Modifier.semantics { heading() }.padding(start = 4.dp, top = 22.dp, bottom = 10.dp),
                 )
             }
             item(key = "stats") { StatsRow(state.stats) }
@@ -203,7 +208,11 @@ private fun HeroCard(item: WatchItem, onIncrement: () -> Unit, onOpen: () -> Uni
                         )
                     }
                 }
-                OutlinedButton(onClick = onOpen) {
+                OutlinedButton(
+                    onClick = onOpen,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                ) {
                     Text(stringResource(R.string.home_details))
                 }
             }
@@ -235,7 +244,7 @@ private fun EmptyHero(onAdd: () -> Unit) {
 @Composable
 private fun UpNextRow(
     item: WatchItem,
-    shape: androidx.compose.ui.graphics.Shape,
+    shape: Shape,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -298,7 +307,7 @@ private fun StatTile(value: Int, label: String, modifier: Modifier = Modifier, h
         shape = MaterialTheme.shapes.large,
         color = if (highlighted) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = if (highlighted) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface,
-        modifier = modifier,
+        modifier = modifier.semantics(mergeDescendants = true) {},
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(value.toString(), style = MaterialTheme.typography.numberLarge)

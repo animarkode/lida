@@ -2,6 +2,9 @@ package com.animarkode.lida.ui.navigation
 
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
@@ -178,5 +181,35 @@ class AppNavHostTest {
 
         waitForHome()
         composeRule.onNodeWithText(title).assertDoesNotExist()
+    }
+
+    @Test
+    fun tabState_isSavedAndRestoredAcrossTabSwitches() {
+        addTitle("Tabs ${System.nanoTime()}")
+        navItem(R.string.nav_library).performClick()
+        assertOnLibrary()
+        val plannedChip = hasText(str(R.string.filter_planned)) and hasClickAction()
+        composeRule.onNode(plannedChip).performClick()
+        composeRule.onNode(plannedChip).assertIsSelected()
+
+        navItem(R.string.nav_home).performClick()
+        assertOnHome()
+        navItem(R.string.nav_library).performClick()
+        assertOnLibrary()
+
+        composeRule.onNode(plannedChip).assertIsSelected()
+    }
+
+    @Test
+    fun libraryFab_sitsAboveTheBottomBar() {
+        addTitle("Fab ${System.nanoTime()}")
+        navItem(R.string.nav_library).performClick()
+        assertOnLibrary()
+
+        val fab = composeRule.onNode(hasText(str(R.string.add_title)) and hasClickAction())
+        fab.assertIsDisplayed()
+        val fabBottom = fab.getUnclippedBoundsInRoot().bottom
+        val barTop = composeRule.onNodeWithTag(BOTTOM_BAR_TAG).getUnclippedBoundsInRoot().top
+        assertTrue("FAB bottom $fabBottom must not pass bar top $barTop", fabBottom <= barTop)
     }
 }
