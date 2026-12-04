@@ -35,12 +35,13 @@ Code is under `app/src/main/java/com/animarkode/lida/`: `data/` (model, `local/`
 | Instrumented tests | `./gradlew connectedDebugAndroidTest` |
 | One instrumented class | `./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=<FQCN>` (NOT `--tests`) |
 | Lint (run when resources or strings change) | `./gradlew lintDebug` |
-| Install on device | `./gradlew :app:installDebug` |
+| Install the everyday app on the phone | `./gradlew :app:installRelease` |
+| Install the dev app | `./gradlew :app:installDebug` |
 
 ## Device notes
 
 - The phone must be unlocked for UI tests.
-- `connectedDebugAndroidTest` uninstalls the app when it finishes; run `:app:installDebug` afterwards.
+- Debug is `com.animarkode.lida.debug` ("Lida Dev"); release is `com.animarkode.lida`, the everyday app with real data. Instrumented tests touch only debug: they wipe its library and `connectedDebugAndroidTest` uninstalls it when it finishes. Never point tests or `pm clear` at the release id.
 - There is one device: never run instrumented tests or installs in parallel. `testDebugUnitTest` and `lintDebug` may run in parallel.
 
 ## Localization

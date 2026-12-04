@@ -22,11 +22,19 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Instrumented tests run against debug, wipe its data and uninstall it; a separate id keeps them
+            // away from the everyday app.
+            applicationIdSuffix = ".debug"
+        }
         release {
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
+            // The everyday install on the phone. The debug key installs it without a keystore and matches the
+            // earlier debug installs of this id, so it updates them in place and keeps their data.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {
