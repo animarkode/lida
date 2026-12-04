@@ -1,11 +1,22 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Ліда</string>
-    <string name="list_title">Ліда</string>
-    <string name="add">Додати</string>
+    <string name="library_title">Бібліотека</string>
+    <string name="filter_watching">Дивлюсь</string>
+    <string name="filter_planned">У планах</string>
+    <string name="filter_finished">Переглянуто</string>
+    <string name="add_title">Додати назву</string>
+    <string name="empty_title">Тут поки порожньо</string>
+    <string name="empty_hint">Додай фільм або серіал, щоб пам\'ятати, де ти зупинився.</string>
+    <string name="empty_filter_watching">Зараз нічого не дивишся.</string>
+    <string name="empty_filter_planned">Нічого не заплановано.</string>
+    <string name="empty_filter_finished">Ще нічого не переглянуто.</string>
+    <string name="watched_episode">Переглянуто E%1$d</string>
+    <string name="start_episode">Почати з E1</string>
+    <string name="rated_stars">Оцінка: %1$d з 5</string>
     <string name="back">Назад</string>
-    <string name="increment_episode">+1 епізод</string>
     <string name="season_episode">S%1$d · E%2$d</string>
-    <string name="empty_list">Тут з\'являться фільми й серіали. Натисни «+», щоб додати перший</string>
+    <string name="season_episode_empty">S– · E–</string>
+    <string name="just_now">Щойно</string>
     <string name="edit_title_new">Новий запис</string>
     <string name="edit_title_existing">Редагування</string>
     <string name="field_title">Назва</string>
@@ -13,9 +24,74 @@
     <string name="kind_series">Серіал</string>
     <string name="field_season">Сезон</string>
     <string name="field_episode">Епізод</string>
-    <string name="field_timestamp">Таймкод (1:23:45)</string>
     <string name="save">Зберегти</string>
-    <string name="delete">Видалити</string>
     <string name="error_title">Вкажи назву</string>
-    <string name="error_timestamp">Формат: 23:45 або 1:23:45</string>
+    <string name="label_type">Тип</string>
+    <string name="label_status">Статус</string>
+    <string name="status_watching">Дивлюсь</string>
+    <string name="status_planned">У планах</string>
+    <string name="status_finished">Переглянуто</string>
+    <string name="season_decrease">Зменшити сезон</string>
+    <string name="season_increase">Збільшити сезон</string>
+    <string name="episode_decrease">Зменшити епізод</string>
+    <string name="episode_increase">Збільшити епізод</string>
+    <string name="value_none">–</string>
+    <string name="time_label">Таймкод · необов\'язково</string>
+    <string name="time_clear">Очистити</string>
+    <string name="time_hours">Години</string>
+    <string name="time_minutes">Хвилини</string>
+    <string name="time_seconds">Секунди</string>
+    <string name="time_unit_hours">год</string>
+    <string name="time_unit_minutes">хв</string>
+    <string name="time_unit_seconds">сек</string>
+    <string name="time_shift_minus_30s">−30с</string>
+    <string name="time_shift_plus_30s">+30с</string>
+    <string name="time_shift_plus_1m">+1хв</string>
+    <string name="time_shift_plus_5m">+5хв</string>
+    <string name="field_platform">Платформа</string>
+    <string name="platform_hint">Де дивишся</string>
+    <string name="error_platform">Вкажи платформу</string>
+    <string name="required_label">%1$s*</string>
+    <string name="label_rating">Оцінка</string>
+    <string name="rate_stars">Оцінити на %1$d з 5</string>
+    <string name="field_notes">Нотатки</string>
+    <string name="notes_hint">Що варто запам\'ятати</string>
+    <string name="delete_entry">Видалити запис</string>
+    <string name="details_where_stopped">Де я зупинився</string>
+    <string name="details_last_watched">Востаннє дивився: %1$s</string>
+    <string name="field_timestamp">Позначка часу</string>
+    <string name="edit_entry">Редагувати</string>
+    <plurals name="fix_fields_to_save">
+        <item quantity="one">Виправ %d поле, щоб зберегти</item>
+        <item quantity="few">Виправ %d поля, щоб зберегти</item>
+        <item quantity="many">Виправ %d полів, щоб зберегти</item>
+        <item quantity="other">Виправ %d поля, щоб зберегти</item>
+    </plurals>
+    <string name="nav_home">Головна</string>
+    <string name="nav_library">Бібліотека</string>
+    <string name="home_title">Зараз дивлюсь</string>
+    <string name="home_continue">Продовжити</string>
+    <string name="home_details">Докладніше</string>
+    <string name="home_up_next">Далі</string>
+    <string name="home_this_month">Цього місяця</string>
+    <string name="home_empty_title">Нічого не триває</string>
+    <string name="home_empty_hint">Почни назву, і вона з\'явиться тут, щоб продовжити одним дотиком.</string>
+    <plurals name="stat_episodes" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Серія</item>
+        <item quantity="few">Серії</item>
+        <item quantity="many">Серій</item>
+        <item quantity="other">Серії</item>
+    </plurals>
+    <plurals name="stat_movies" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Фільм</item>
+        <item quantity="few">Фільми</item>
+        <item quantity="many">Фільмів</item>
+        <item quantity="other">Фільму</item>
+    </plurals>
+    <plurals name="stat_finished" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Завершено</item>
+        <item quantity="few">Завершено</item>
+        <item quantity="many">Завершено</item>
+        <item quantity="other">Завершено</item>
+    </plurals>
 </resources>

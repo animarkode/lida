@@ -1,6 +1,8 @@
 package com.animarkode.lida.feature.edit
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -13,5 +15,84 @@ class TimestampTest {
     @Test
     fun invalidFormats() {
         listOf("abc", "90", "1:2:3", "1:60", "1:23:99", "123:00").forEach { assertFalse(it, isValidTimestamp(it)) }
+    }
+
+    @Test
+    fun parse_validInput_returnsSeconds() {
+        assertEquals(0, parseTimestamp("0:00"))
+        assertEquals(1450, parseTimestamp("24:10"))
+        assertEquals(4360, parseTimestamp("1:12:40"))
+    }
+
+    @Test
+    fun parse_blankOrInvalid_returnsNull() {
+        listOf("", "abc", "1:60", "1:2:3").forEach { assertNull(it, parseTimestamp(it)) }
+    }
+
+    @Test
+    fun format_underAnHour_usesMinutesAndPaddedSeconds() {
+        assertEquals("0:00", formatTimestamp(0))
+        assertEquals("0:05", formatTimestamp(5))
+        assertEquals("24:10", formatTimestamp(1450))
+        assertEquals("59:59", formatTimestamp(3599))
+    }
+
+    @Test
+    fun format_anHourOrMore_usesHoursAndPaddedMinutes() {
+        assertEquals("1:00:00", formatTimestamp(3600))
+        assertEquals("1:12:40", formatTimestamp(4360))
+        assertEquals("1:01:01", formatTimestamp(3661))
+    }
+
+    @Test
+    fun format_clampsToValidRange() {
+        assertEquals("0:00", formatTimestamp(-5))
+        assertEquals("99:59:59", formatTimestamp(Int.MAX_VALUE))
+        assertEquals("99:59:59", formatTimestamp(MAX_TIMESTAMP_SECONDS + 1))
+    }
+
+    @Test
+    fun roundTrip_parseOfFormat_isIdentity() {
+        listOf(0, 59, 60, 1450, 3599, 3600, 4360, MAX_TIMESTAMP_SECONDS).forEach {
+            assertEquals(it, parseTimestamp(formatTimestamp(it)))
+        }
+        assertTrue(isValidTimestamp(formatTimestamp(MAX_TIMESTAMP_SECONDS)))
+    }
+
+    @Test
+    fun split_breaksSecondsIntoHoursMinutesSeconds() {
+        assertEquals(TimeParts(1, 12, 40), splitTimestamp(4360))
+        assertEquals(TimeParts(0, 0, 0), splitTimestamp(0))
+        assertEquals(TimeParts(0, 24, 10), splitTimestamp(1450))
+    }
+
+    @Test
+    fun maxBoundary_parsesAndFormats() {
+        assertEquals(MAX_TIMESTAMP_SECONDS, parseTimestamp("99:59:59"))
+        assertEquals("99:59:59", formatTimestamp(MAX_TIMESTAMP_SECONDS))
+    }
+
+    @Test
+    fun parse_twoDigitMinutesOverAnHour_isAccepted() {
+        assertEquals(75 * 60 + 30, parseTimestamp("75:30"))
+    }
+
+    @Test
+    fun applyTimeField_setsOnePartAndCaps() {
+        assertEquals(3600, applyTimeField(null, TimecodeField.HOURS, "1"))
+        assertEquals(12 * 60, applyTimeField(null, TimecodeField.MINUTES, "12"))
+        assertEquals(59, applyTimeField(0, TimecodeField.SECONDS, "99"))
+        assertEquals(99 * 3600, applyTimeField(0, TimecodeField.HOURS, "99"))
+    }
+
+    @Test
+    fun applyTimeField_keepsOtherPartsAndTreatsBlankAsZero() {
+        assertEquals(1 * 3600 + 40, applyTimeField(4360, TimecodeField.MINUTES, ""))
+    }
+
+    @Test
+    fun applyTimeField_ignoresNonDigits() {
+        assertEquals(720, applyTimeField(720, TimecodeField.MINUTES, "12a"))
+        assertNull(applyTimeField(null, TimecodeField.MINUTES, "x"))
     }
 }

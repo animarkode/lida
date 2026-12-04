@@ -16,4 +16,8 @@ data class WatchItem(
     val timestamp: String? = null,
     val updatedAt: Long,
     val deleted: Boolean = false,
+    val platform: String? = null,
+    /** 1-5, null = unrated. */
+    val rating: Int? = null,
+    val notes: String? = null,
 )

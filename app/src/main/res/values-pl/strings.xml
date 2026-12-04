@@ -1,11 +1,22 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Lida</string>
-    <string name="list_title">Lida</string>
-    <string name="add">Dodaj</string>
+    <string name="library_title">Biblioteka</string>
+    <string name="filter_watching">Oglądam</string>
+    <string name="filter_planned">Planowane</string>
+    <string name="filter_finished">Obejrzane</string>
+    <string name="add_title">Dodaj tytuł</string>
+    <string name="empty_title">Na razie pusto</string>
+    <string name="empty_hint">Dodaj film lub serial, aby pamiętać, na czym skończył się seans.</string>
+    <string name="empty_filter_watching">Obecnie nic nie oglądasz.</string>
+    <string name="empty_filter_planned">Nic jeszcze nie zaplanowano.</string>
+    <string name="empty_filter_finished">Brak obejrzanych tytułów.</string>
+    <string name="watched_episode">Obejrzano E%1$d</string>
+    <string name="start_episode">Zacznij od E1</string>
+    <string name="rated_stars">Ocena: %1$d z 5</string>
     <string name="back">Wstecz</string>
-    <string name="increment_episode">+1 odcinek</string>
     <string name="season_episode">S%1$d · E%2$d</string>
-    <string name="empty_list">Tu pojawią się filmy i seriale. Naciśnij „+”, aby dodać pierwszy</string>
+    <string name="season_episode_empty">S– · E–</string>
+    <string name="just_now">Przed chwilą</string>
     <string name="edit_title_new">Nowy wpis</string>
     <string name="edit_title_existing">Edycja</string>
     <string name="field_title">Tytuł</string>
@@ -13,9 +24,74 @@
     <string name="kind_series">Serial</string>
     <string name="field_season">Sezon</string>
     <string name="field_episode">Odcinek</string>
-    <string name="field_timestamp">Znacznik czasu (1:23:45)</string>
     <string name="save">Zapisz</string>
-    <string name="delete">Usuń</string>
     <string name="error_title">Podaj tytuł</string>
-    <string name="error_timestamp">Format: 23:45 lub 1:23:45</string>
+    <string name="label_type">Typ</string>
+    <string name="label_status">Status</string>
+    <string name="status_watching">Oglądam</string>
+    <string name="status_planned">Planowane</string>
+    <string name="status_finished">Obejrzane</string>
+    <string name="season_decrease">Zmniejsz sezon</string>
+    <string name="season_increase">Zwiększ sezon</string>
+    <string name="episode_decrease">Zmniejsz odcinek</string>
+    <string name="episode_increase">Zwiększ odcinek</string>
+    <string name="value_none">–</string>
+    <string name="time_label">Znacznik czasu · opcjonalnie</string>
+    <string name="time_clear">Wyczyść</string>
+    <string name="time_hours">Godziny</string>
+    <string name="time_minutes">Minuty</string>
+    <string name="time_seconds">Sekundy</string>
+    <string name="time_unit_hours">godz</string>
+    <string name="time_unit_minutes">min</string>
+    <string name="time_unit_seconds">sek</string>
+    <string name="time_shift_minus_30s">−30 s</string>
+    <string name="time_shift_plus_30s">+30 s</string>
+    <string name="time_shift_plus_1m">+1 min</string>
+    <string name="time_shift_plus_5m">+5 min</string>
+    <string name="field_platform">Platforma</string>
+    <string name="platform_hint">Gdzie oglądasz</string>
+    <string name="error_platform">Podaj platformę</string>
+    <string name="required_label">%1$s*</string>
+    <string name="label_rating">Ocena</string>
+    <string name="rate_stars">Oceń na %1$d z 5</string>
+    <string name="field_notes">Notatki</string>
+    <string name="notes_hint">Cokolwiek do zapamiętania</string>
+    <string name="delete_entry">Usuń wpis</string>
+    <string name="details_where_stopped">Gdzie skończyłem</string>
+    <string name="details_last_watched">Ostatnio oglądane: %1$s</string>
+    <string name="field_timestamp">Znacznik czasu</string>
+    <string name="edit_entry">Edytuj</string>
+    <plurals name="fix_fields_to_save">
+        <item quantity="one">Popraw %d pole, aby zapisać</item>
+        <item quantity="few">Popraw %d pola, aby zapisać</item>
+        <item quantity="many">Popraw %d pól, aby zapisać</item>
+        <item quantity="other">Popraw %d pola, aby zapisać</item>
+    </plurals>
+    <string name="nav_home">Start</string>
+    <string name="nav_library">Biblioteka</string>
+    <string name="home_title">Teraz oglądam</string>
+    <string name="home_continue">Kontynuuj</string>
+    <string name="home_details">Szczegóły</string>
+    <string name="home_up_next">Dalej</string>
+    <string name="home_this_month">W tym miesiącu</string>
+    <string name="home_empty_title">Nic w toku</string>
+    <string name="home_empty_hint">Zacznij tytuł, a pojawi się tutaj, gotowy do kontynuacji jednym dotknięciem.</string>
+    <plurals name="stat_episodes" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Odcinek</item>
+        <item quantity="few">Odcinki</item>
+        <item quantity="many">Odcinków</item>
+        <item quantity="other">Odcinka</item>
+    </plurals>
+    <plurals name="stat_movies" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Film</item>
+        <item quantity="few">Filmy</item>
+        <item quantity="many">Filmów</item>
+        <item quantity="other">Filmu</item>
+    </plurals>
+    <plurals name="stat_finished" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Ukończony</item>
+        <item quantity="few">Ukończone</item>
+        <item quantity="many">Ukończonych</item>
+        <item quantity="other">Ukończonego</item>
+    </plurals>
 </resources>

@@ -54,6 +54,18 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
+// Test-only: MigrationTestHelper (room-testing 2.8.5) needs kotlinx-serialization >= 1.8, but the
+// app classpath pins 1.7.3 strictly via lifecycle. Force it on androidTest configurations only.
+configurations.matching { it.name.contains("AndroidTest") }.configureEach {
+    val serialization = libs.versions.kotlinxSerialization.get()
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlinx" && requested.name.startsWith("kotlinx-serialization-")) {
+            useVersion(serialization)
+            because("room-testing needs kotlinx-serialization >= 1.8 in instrumented tests")
+        }
+    }
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
@@ -77,6 +89,7 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.kotlinx.serialization.core)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

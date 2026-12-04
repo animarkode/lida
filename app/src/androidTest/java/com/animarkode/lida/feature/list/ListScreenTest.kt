@@ -1,13 +1,18 @@
 package com.animarkode.lida.feature.list
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.animarkode.lida.R
 import com.animarkode.lida.data.model.Kind
+import com.animarkode.lida.data.model.Status
 import com.animarkode.lida.data.model.WatchItem
 import com.animarkode.lida.ui.theme.LidaTheme
 import org.junit.Assert.assertEquals
@@ -20,37 +25,205 @@ class ListScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun str(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
+    private fun str(id: Int, vararg args: Any) =
+        InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
-    private fun show(state: ListUiState, onIncrement: (String) -> Unit = {}) = composeRule.setContent {
+    private fun show(
+        state: ListUiState,
+        onAdd: () -> Unit = {},
+        onIncrement: (String) -> Unit = {},
+        onFilterChange: (Status) -> Unit = {},
+    ) = composeRule.setContent {
         LidaTheme {
-            ListContent(state = state, onAdd = {}, onOpen = {}, onIncrement = onIncrement)
+            ListContent(
+                state = state,
+                onAdd = onAdd,
+                onOpen = {},
+                onIncrement = onIncrement,
+                onFilterChange = onFilterChange,
+            )
         }
     }
 
+    private fun stateOf(vararg items: WatchItem, filter: Status = Status.WATCHING) = ListUiState(
+        items = items.filter { it.status == filter },
+        filter = filter,
+        counts = Status.entries.associateWith { s -> items.count { it.status == s } },
+        isEmptyLibrary = items.isEmpty(),
+        isLoading = false,
+    )
+
     @Test
-    fun emptyState_showsHint() {
-        show(ListUiState(isLoading = false))
-        composeRule.onNodeWithText(str(R.string.empty_list)).assertIsDisplayed()
+    fun emptyState_showsHint_andAddButtonCallsBack() {
+        var added = 0
+        show(stateOf(), onAdd = { added++ })
+
+        composeRule.onNodeWithText(str(R.string.empty_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.empty_hint)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.filter_watching)).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.add_title)).performClick()
+        assertEquals(1, added)
+    }
+
+    @Test
+    fun emptyFilter_inNonEmptyLibrary_showsShortLine() {
+        val planned = WatchItem(title = "Dune", kind = Kind.MOVIE, status = Status.PLANNED, updatedAt = 1)
+        show(stateOf(planned, filter = Status.WATCHING))
+
+        composeRule.onNodeWithText(str(R.string.empty_filter_watching)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.empty_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun chips_showLabelsWithCounts_andSelectionCallsBack() {
+        val items = arrayOf(
+            WatchItem(title = "A", kind = Kind.MOVIE, status = Status.WATCHING, updatedAt = 1),
+            WatchItem(title = "B", kind = Kind.MOVIE, status = Status.PLANNED, updatedAt = 1),
+            WatchItem(title = "C", kind = Kind.MOVIE, status = Status.PLANNED, updatedAt = 1),
+        )
+        var picked: Status? = null
+        show(stateOf(*items), onFilterChange = { picked = it })
+
+        composeRule.onNode(hasText(str(R.string.filter_watching)) and hasText("1")).assertIsSelected()
+        composeRule.onNode(hasText(str(R.string.filter_planned)) and hasText("2")).assertIsDisplayed()
+        composeRule.onNode(hasText(str(R.string.filter_finished)) and hasText("0")).assertIsDisplayed()
+
+        composeRule.onNodeWithText(str(R.string.filter_planned)).performClick()
+        assertEquals(Status.PLANNED, picked)
+    }
+
+    @Test
+    fun fab_callsOnAdd() {
+        var added = 0
+        val item = WatchItem(title = "A", kind = Kind.MOVIE, updatedAt = 1)
+        show(stateOf(item), onAdd = { added++ })
+
+        composeRule.onNodeWithText(str(R.string.add_title)).performClick()
+        assertEquals(1, added)
     }
 
     @Test
     fun seriesCard_incrementButtonCallsBack() {
         val item = WatchItem(title = "Severance", kind = Kind.SERIES, season = 2, episode = 5, updatedAt = 1)
         var clicked: String? = null
-        show(ListUiState(items = listOf(item), isLoading = false), onIncrement = { clicked = it })
+        show(stateOf(item), onIncrement = { clicked = it })
 
         composeRule.onNodeWithText("S2 · E5").assertIsDisplayed()
-        composeRule.onNodeWithText(str(R.string.increment_episode)).performClick()
+        composeRule.onNodeWithText(str(R.string.watched_episode, 5)).performClick()
         assertEquals(item.id, clicked)
+    }
+
+    @Test
+    fun incrementingEpisode_animatesCounterThenSettlesOnNewValue() {
+        val item = WatchItem(title = "Severance", kind = Kind.SERIES, season = 2, episode = 5, updatedAt = 1)
+        val state = mutableStateOf(stateOf(item))
+        composeRule.setContent {
+            LidaTheme {
+                ListContent(
+                    state = state.value,
+                    onAdd = {},
+                    onOpen = {},
+                    onIncrement = { state.value = stateOf(item.copy(episode = 6)) },
+                    onFilterChange = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText("S2 · E5").assertIsDisplayed()
+
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNodeWithText(str(R.string.watched_episode, 5)).performClick()
+        composeRule.mainClock.advanceTimeBy(50)
+        // Mid-transition the outgoing and the incoming counter are both composed.
+        composeRule.onNodeWithText("S2 · E5").assertExists()
+        composeRule.onNodeWithText("S2 · E6").assertExists()
+
+        composeRule.mainClock.advanceTimeBy(2_000)
+        composeRule.onNodeWithText("S2 · E5").assertDoesNotExist()
+        composeRule.onNodeWithText("S2 · E6").assertIsDisplayed()
+    }
+
+    @Test
+    fun unstartedSeries_showsStartButton() {
+        val item = WatchItem(title = "Shogun", kind = Kind.SERIES, updatedAt = 1)
+        show(stateOf(item))
+
+        composeRule.onNodeWithText(str(R.string.start_episode)).assertIsDisplayed()
+    }
+
+    @Test
+    fun metaLine_showsKindAndPlatform() {
+        val item = WatchItem(title = "Dune", kind = Kind.MOVIE, platform = "Max", updatedAt = 1)
+        show(stateOf(item))
+
+        composeRule.onNode(hasText("${str(R.string.kind_movie)} · Max", substring = true)).assertIsDisplayed()
     }
 
     @Test
     fun movieCard_hasNoIncrementButton() {
         val item = WatchItem(title = "Dune", kind = Kind.MOVIE, timestamp = "1:23:45", updatedAt = 1)
-        show(ListUiState(items = listOf(item), isLoading = false))
+        show(stateOf(item))
 
         composeRule.onNodeWithText("1:23:45").assertIsDisplayed()
-        composeRule.onNodeWithText(str(R.string.increment_episode)).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.start_episode)).assertDoesNotExist()
+    }
+
+    @Test
+    fun plannedAndFinishedSeries_haveNoButton() {
+        val planned = WatchItem(title = "P", kind = Kind.SERIES, status = Status.PLANNED, episode = 2, updatedAt = 1)
+        show(stateOf(planned, filter = Status.PLANNED))
+        composeRule.onNodeWithText(str(R.string.watched_episode, 2)).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.start_episode)).assertDoesNotExist()
+    }
+
+    @Test
+    fun finishedSeries_hasNoButton() {
+        val finished = WatchItem(title = "F", kind = Kind.SERIES, status = Status.FINISHED, episode = 5, updatedAt = 1)
+        show(stateOf(finished, filter = Status.FINISHED))
+        composeRule.onNodeWithText(str(R.string.watched_episode, 5)).assertDoesNotExist()
+    }
+
+    @Test
+    fun finishedRatedCard_describesRating() {
+        val item = WatchItem(title = "Chernobyl", kind = Kind.SERIES, status = Status.FINISHED, rating = 4, updatedAt = 1)
+        show(stateOf(item, filter = Status.FINISHED))
+
+        composeRule.onNodeWithContentDescription(str(R.string.rated_stars, 4)).assertIsDisplayed()
+    }
+
+    @Test
+    fun metaLine_omitsMissingPlatform_andShowsJustNowForFreshItem() {
+        val item = WatchItem(title = "Dune", kind = Kind.MOVIE, platform = null, updatedAt = System.currentTimeMillis())
+        show(stateOf(item))
+
+        composeRule.onNodeWithText("${str(R.string.kind_movie)} · ${str(R.string.just_now)}").assertIsDisplayed()
+    }
+
+    @Test
+    fun seriesWithoutEpisode_showsPlaceholderSeasonEpisode() {
+        val item = WatchItem(title = "Shogun", kind = Kind.SERIES, updatedAt = 1)
+        show(stateOf(item))
+
+        composeRule.onNodeWithText(str(R.string.season_episode_empty)).assertIsDisplayed()
+    }
+
+    @Test
+    fun finishedSeries_hasNoStartButton() {
+        val finished = WatchItem(title = "F", kind = Kind.SERIES, status = Status.FINISHED, updatedAt = 1)
+        show(stateOf(finished, filter = Status.FINISHED))
+        composeRule.onNodeWithText(str(R.string.start_episode)).assertDoesNotExist()
+    }
+
+    @Test
+    fun noStars_forUnratedFinished() {
+        val item = WatchItem(title = "U", kind = Kind.MOVIE, status = Status.FINISHED, rating = null, updatedAt = 1)
+        show(stateOf(item, filter = Status.FINISHED))
+        (1..5).forEach { composeRule.onNodeWithContentDescription(str(R.string.rated_stars, it)).assertDoesNotExist() }
+    }
+
+    @Test
+    fun noStars_forRatedButNotFinished() {
+        val item = WatchItem(title = "W", kind = Kind.MOVIE, status = Status.WATCHING, rating = 4, updatedAt = 1)
+        show(stateOf(item))
+        composeRule.onNodeWithContentDescription(str(R.string.rated_stars, 4)).assertDoesNotExist()
     }
 }

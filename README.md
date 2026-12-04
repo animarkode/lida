@@ -64,3 +64,5 @@ Work on a branch named `{issue-number}-{short-description}`, use test-driven dev
 ## License
 
 [Apache License 2.0](LICENSE)
+
+The app bundles the Roboto Mono font (Copyright 2015 The Roboto Mono Project Authors), licensed under the SIL Open Font License 1.1, from [google/fonts](https://github.com/google/fonts/tree/main/ofl/robotomono). Roboto Mono was released under Apache 2.0 earlier; the current upstream files carry the OFL.

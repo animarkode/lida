@@ -8,16 +8,30 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.animarkode.lida.LidaApp
 import com.animarkode.lida.data.WatchRepository
+import com.animarkode.lida.data.model.Status
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class ListViewModel(private val repository: WatchRepository) : ViewModel() {
-    val uiState: StateFlow<ListUiState> = repository.observeItems()
-        .map { ListUiState(items = it, isLoading = false) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListUiState())
+    private val filter = MutableStateFlow(Status.WATCHING)
+
+    val uiState: StateFlow<ListUiState> = combine(repository.observeItems(), filter) { all, selected ->
+        ListUiState(
+            items = all.filter { it.status == selected },
+            filter = selected,
+            counts = Status.entries.associateWith { status -> all.count { it.status == status } },
+            isEmptyLibrary = all.isEmpty(),
+            isLoading = false,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListUiState())
+
+    fun onFilterChange(status: Status) {
+        filter.value = status
+    }
 
     fun onIncrementEpisode(id: String) {
         viewModelScope.launch { repository.incrementEpisode(id) }

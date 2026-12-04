@@ -63,4 +63,11 @@ class WatchItemDaoTest {
         dao.upsert(original.copy(title = "B"))
         assertEquals(listOf("B"), dao.observeActive().first().map { it.title })
     }
+
+    @Test
+    fun upsert_roundTripsPlatformRatingAndNotes() = runTest {
+        val rated = item("R").copy(platform = "Netflix", rating = 4, notes = "slow start, great finale")
+        dao.upsert(rated)
+        assertEquals(rated, dao.getActive(rated.id))
+    }
 }
