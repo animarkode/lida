@@ -15,5 +15,8 @@ interface SeriesProgressDao {
     suspend fun get(itemId: String): SeriesProgressEntity?
 
     @Query("SELECT * FROM SeriesProgress")
+    suspend fun getAll(): List<SeriesProgressEntity>
+
+    @Query("SELECT * FROM SeriesProgress")
     fun observeAll(): Flow<List<SeriesProgressEntity>>
 }

@@ -199,6 +199,27 @@ class LocalWatchRepositoryTest {
     }
 
     @Test
+    fun observeItems_afterSave_neverEmitsStaleProgress() = runTest {
+        val saved = List(SAVES) { series(season = 2, episode = 5).copy(title = "Show $it") }
+        val emissions = Channel<List<WatchItem>>(Channel.UNLIMITED)
+        val job = launch(Dispatchers.IO) { repo.observeItems().collect { emissions.send(it) } }
+        val seen = mutableListOf<List<WatchItem>>()
+        try {
+            seen += receiveListWithin(emissions)
+            saved.forEach { repo.save(it) }
+            while (seen.last().size < SAVES) seen += receiveListWithin(emissions)
+        } finally {
+            job.cancel()
+        }
+
+        val stale = seen.flatten().filter { it.progress != SeriesProgress(season = 2, episode = 5) }
+        assertEquals(emptyList<WatchItem>(), stale)
+    }
+
+    private suspend fun receiveListWithin(channel: Channel<List<WatchItem>>): List<WatchItem> =
+        withContext(Dispatchers.Default.limitedParallelism(1)) { withTimeout(5_000) { channel.receive() } }
+
+    @Test
     fun observeItem_unknownIdEmitsNull() = runTest {
         assertEquals(null, repo.observeItem("missing").first())
     }
@@ -241,5 +262,10 @@ class LocalWatchRepositoryTest {
 
         assertEquals(listOf(200L, 300L), repo.observeEventsSince(200).first().map { it.at })
         assertEquals(listOf(300L), repo.observeEventsSince(201).first().map { it.at })
+    }
+
+    private companion object {
+        /** Several saves, so a race between the item and progress queries has many chances to show. */
+        const val SAVES = 20
     }
 }

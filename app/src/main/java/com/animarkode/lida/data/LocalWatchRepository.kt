@@ -12,8 +12,9 @@ import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.progress.Progress
 import com.animarkode.lida.data.model.progress.emptyProgress
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.mapLatest
 
 class LocalWatchRepository(
     private val db: AppDatabase,
@@ -27,24 +28,29 @@ class LocalWatchRepository(
     private val items = db.watchItemDao()
     private val events = db.watchEventDao()
 
-    /** Progress of every stored row, keyed by kind and then item id. */
-    private val allProgress: Flow<Map<Kind, Map<String, Progress>>> =
-        combine(stores.values.map { it.observeAll() }) { perStore -> stores.keys.zip(perStore).toMap() }
+    /** Items and every progress table: a write to any of them re-reads the snapshot. */
+    private val observedTables = arrayOf(WATCH_ITEM_TABLE) + stores.values.map { it.table }
 
-    override fun observeItems(): Flow<List<WatchItem>> =
-        combine(items.observeActive(), allProgress) { entities, progress ->
-            entities.map { it.toWatchItem(progress[it.kind]?.get(it.id)) }
-        }
+    override fun observeItems(): Flow<List<WatchItem>> = observeSnapshot {
+        val progress = stores.mapValues { (_, store) -> store.getAll() }
+        items.getAllActive().map { it.toWatchItem(progress[it.kind]?.get(it.id)) }
+    }
 
-    override fun observeItem(id: String): Flow<WatchItem?> =
-        combine(items.observeActive(id), allProgress) { entity, progress ->
-            entity?.toWatchItem(progress[entity.kind]?.get(entity.id))
-        }
+    override fun observeItem(id: String): Flow<WatchItem?> = observeSnapshot { getItem(id) }
 
     override suspend fun getItem(id: String): WatchItem? {
         val entity = items.getActive(id) ?: return null
         return entity.toWatchItem(stores.getValue(entity.kind).get(id))
     }
+
+    /**
+     * Re-runs [read] in one transaction whenever an observed table changes, so an item and its
+     * progress always come from the same database state (two combined flows could pair a new
+     * item with stale progress).
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun <T> observeSnapshot(read: suspend () -> T): Flow<T> =
+        db.invalidationTracker.createFlow(*observedTables).mapLatest { db.withTransaction { read() } }
 
     override fun observeEventsSince(from: Long): Flow<List<WatchEvent>> = events.observeSince(from)
 
@@ -72,6 +78,8 @@ class LocalWatchRepository(
         items.upsert(item.copy(deleted = true, updatedAt = clock()))
     }
 }
+
+private const val WATCH_ITEM_TABLE = "WatchItem"
 
 private fun WatchItemEntity.toWatchItem(progress: Progress?) = WatchItem(
     id = id,

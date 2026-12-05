@@ -15,5 +15,8 @@ interface MovieProgressDao {
     suspend fun get(itemId: String): MovieProgressEntity?
 
     @Query("SELECT * FROM MovieProgress")
+    suspend fun getAll(): List<MovieProgressEntity>
+
+    @Query("SELECT * FROM MovieProgress")
     fun observeAll(): Flow<List<MovieProgressEntity>>
 }

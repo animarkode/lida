@@ -15,5 +15,8 @@ interface MangaProgressDao {
     suspend fun get(itemId: String): MangaProgressEntity?
 
     @Query("SELECT * FROM MangaProgress")
+    suspend fun getAll(): List<MangaProgressEntity>
+
+    @Query("SELECT * FROM MangaProgress")
     fun observeAll(): Flow<List<MangaProgressEntity>>
 }

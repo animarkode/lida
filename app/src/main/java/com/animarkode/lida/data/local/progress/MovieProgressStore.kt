@@ -8,8 +8,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 class MovieProgressStore(private val dao: MovieProgressDao) : ProgressStore {
+    override val table = "MovieProgress"
+
     override fun observeAll(): Flow<Map<String, Progress>> =
         dao.observeAll().map { rows -> rows.associate { it.itemId to it.toProgress() } }
+
+    override suspend fun getAll(): Map<String, Progress> = dao.getAll().associate { it.itemId to it.toProgress() }
 
     override suspend fun get(itemId: String): Progress? = dao.get(itemId)?.toProgress()
 
