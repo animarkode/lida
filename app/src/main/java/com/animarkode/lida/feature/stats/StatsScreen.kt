@@ -1,6 +1,14 @@
 package com.animarkode.lida.feature.stats
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -39,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.animarkode.lida.R
+import com.animarkode.lida.ui.theme.LidaMotion
 import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.ui.components.PillChip
 import com.animarkode.lida.ui.components.ScreenScaffold
@@ -130,7 +140,18 @@ private fun StatTile(value: Int, label: String, modifier: Modifier = Modifier) {
         modifier = modifier.semantics(mergeDescendants = true) {},
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(value.toString(), style = MaterialTheme.typography.numberLarge)
+            // The number rolls up or down when the period changes.
+            AnimatedContent(
+                targetState = value,
+                transitionSpec = {
+                    val up = targetState > initialState
+                    (slideInVertically { if (up) it else -it } + fadeIn()) togetherWith
+                        (slideOutVertically { if (up) -it else it } + fadeOut()) using SizeTransform(clip = false)
+                },
+                label = "statValue",
+            ) { shown ->
+                Text(shown.toString(), style = MaterialTheme.typography.numberLarge)
+            }
             Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -163,7 +184,15 @@ private fun Chart(period: StatsPeriod, bars: List<StatsBar>) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.Bottom,
             ) {
-                bars.zip(labels).forEach { (bar, label) ->
+                bars.zip(labels).forEachIndexed { index, (bar, label) ->
+                    // Bars spring to their new height; keyed by position so a period change regrows them in place.
+                    val barHeight by key(period, index) {
+                        animateDpAsState(
+                            targetValue = maxOf(3.dp, BarAreaHeight * bar.count / max),
+                            animationSpec = LidaMotion.slowSpatialSpec(),
+                            label = "barHeight",
+                        )
+                    }
                     Column(
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -174,7 +203,7 @@ private fun Chart(period: StatsPeriod, bars: List<StatsBar>) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .widthIn(max = 32.dp)
-                                .height(maxOf(3.dp, BarAreaHeight * bar.count / max))
+                                .height(barHeight)
                                 .background(
                                     if (bar.count > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surfaceContainerHigh,
                                     RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 2.dp, bottomEnd = 2.dp),
