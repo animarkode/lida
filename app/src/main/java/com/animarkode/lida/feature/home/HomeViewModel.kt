@@ -42,8 +42,8 @@ class HomeViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
-    fun onIncrementEpisode(id: String) {
-        viewModelScope.launch { repository.incrementEpisode(id) }
+    fun onAdvance(id: String) {
+        viewModelScope.launch { repository.advanceProgress(id) }
     }
 
     private fun monthStartMillis(): Long =

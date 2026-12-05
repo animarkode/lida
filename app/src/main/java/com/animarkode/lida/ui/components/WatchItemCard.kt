@@ -32,6 +32,8 @@ import com.animarkode.lida.R
 import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.data.model.progress.MovieProgress
+import com.animarkode.lida.data.model.progress.SeriesProgress
 import com.animarkode.lida.ui.theme.numberMedium
 import com.animarkode.lida.ui.theme.numberSmall
 
@@ -42,6 +44,11 @@ fun WatchItemCard(
     onIncrement: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Transitional (Task 4 replaces this with per-kind progress UI).
+    val series = item.progress as? SeriesProgress
+    val season = series?.season
+    val episode = series?.episode
+    val timestamp = series?.timestamp ?: (item.progress as? MovieProgress)?.timestamp
     Card(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
@@ -71,8 +78,8 @@ fun WatchItemCard(
                 if (item.kind == Kind.SERIES) {
                     key(item.id) {
                         AnimatedCounterText(
-                            if (item.episode != null) {
-                                stringResource(R.string.season_episode, item.season ?: 1, item.episode)
+                            if (episode != null) {
+                                stringResource(R.string.season_episode, season ?: 1, episode)
                             } else {
                                 stringResource(R.string.season_episode_empty)
                             },
@@ -81,7 +88,7 @@ fun WatchItemCard(
                         )
                     }
                 }
-                item.timestamp?.let { TimecodeChip(it) }
+                timestamp?.let { TimecodeChip(it) }
                 if (item.status == Status.FINISHED && item.rating != null && item.rating in 1..5) {
                     RatingStars(item.rating)
                 }
@@ -94,8 +101,8 @@ fun WatchItemCard(
                         Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp))
                         Text(
-                            if (item.episode != null) {
-                                stringResource(R.string.watched_episode, item.episode)
+                            if (episode != null) {
+                                stringResource(R.string.watched_episode, episode)
                             } else {
                                 stringResource(R.string.start_episode)
                             },

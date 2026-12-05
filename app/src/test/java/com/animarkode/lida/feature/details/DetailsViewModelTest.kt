@@ -1,8 +1,8 @@
 package com.animarkode.lida.feature.details
 
 import androidx.lifecycle.SavedStateHandle
-import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.data.model.progress.SeriesProgress
 import com.animarkode.lida.testing.FakeWatchRepository
 import com.animarkode.lida.testing.MainDispatcherRule
 import kotlinx.coroutines.CoroutineScope
@@ -17,7 +17,7 @@ class DetailsViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val severance = WatchItem(title = "Severance", kind = Kind.SERIES, season = 1, episode = 1, updatedAt = 1)
+    private val severance = WatchItem(title = "Severance", progress = SeriesProgress(season = 1, episode = 1), updatedAt = 1)
 
     private fun vm(repo: FakeWatchRepository, id: String) =
         DetailsViewModel(SavedStateHandle(mapOf("id" to id)), repo)

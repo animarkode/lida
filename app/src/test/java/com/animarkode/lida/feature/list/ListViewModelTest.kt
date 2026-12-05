@@ -1,8 +1,9 @@
 package com.animarkode.lida.feature.list
 
-import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.data.model.progress.MovieProgress
+import com.animarkode.lida.data.model.progress.SeriesProgress
 import com.animarkode.lida.testing.FakeWatchRepository
 import com.animarkode.lida.testing.MainDispatcherRule
 import kotlinx.coroutines.flow.collect
@@ -28,7 +29,7 @@ class ListViewModelTest {
 
     @Test
     fun emitsItemsFromRepository() = runTest {
-        val vm = ListViewModel(FakeWatchRepository(listOf(WatchItem(title = "Dune", kind = Kind.MOVIE, updatedAt = 1))))
+        val vm = ListViewModel(FakeWatchRepository(listOf(WatchItem(title = "Dune", progress = MovieProgress(), updatedAt = 1))))
         vm.subscribe(backgroundScope)
 
         assertEquals(listOf("Dune"), vm.uiState.value.items.map { it.title })
@@ -36,20 +37,20 @@ class ListViewModelTest {
     }
 
     @Test
-    fun onIncrementEpisode_delegatesToRepository() = runTest {
-        val item = WatchItem(title = "Severance", kind = Kind.SERIES, season = 1, episode = 1, updatedAt = 1)
+    fun onAdvance_delegatesToRepository() = runTest {
+        val item = WatchItem(title = "Severance", progress = SeriesProgress(season = 1, episode = 1), updatedAt = 1)
         val vm = ListViewModel(FakeWatchRepository(listOf(item)))
         vm.subscribe(backgroundScope)
 
-        vm.onIncrementEpisode(item.id)
+        vm.onAdvance(item.id)
 
-        assertEquals(2, vm.uiState.value.items.single().episode)
+        assertEquals(SeriesProgress(season = 1, episode = 2), vm.uiState.value.items.single().progress)
     }
 
     @Test
     fun deletedItems_areNotShown() = runTest {
         val vm = ListViewModel(
-            FakeWatchRepository(listOf(WatchItem(title = "Gone", kind = Kind.MOVIE, updatedAt = 1, deleted = true))),
+            FakeWatchRepository(listOf(WatchItem(title = "Gone", progress = MovieProgress(), updatedAt = 1, deleted = true))),
         )
         vm.subscribe(backgroundScope)
 
@@ -58,10 +59,10 @@ class ListViewModelTest {
     }
 
     private val mixed = listOf(
-        WatchItem(title = "A", kind = Kind.SERIES, status = Status.WATCHING, updatedAt = 1),
-        WatchItem(title = "B", kind = Kind.MOVIE, status = Status.WATCHING, updatedAt = 2),
-        WatchItem(title = "C", kind = Kind.MOVIE, status = Status.PLANNED, updatedAt = 3),
-        WatchItem(title = "D", kind = Kind.MOVIE, status = Status.FINISHED, updatedAt = 4),
+        WatchItem(title = "A", progress = SeriesProgress(), status = Status.WATCHING, updatedAt = 1),
+        WatchItem(title = "B", progress = MovieProgress(), status = Status.WATCHING, updatedAt = 2),
+        WatchItem(title = "C", progress = MovieProgress(), status = Status.PLANNED, updatedAt = 3),
+        WatchItem(title = "D", progress = MovieProgress(), status = Status.FINISHED, updatedAt = 4),
     )
 
     @Test
@@ -115,13 +116,13 @@ class ListViewModelTest {
 
     @Test
     fun filter_survivesRepositoryEmission() = runTest {
-        val series = WatchItem(title = "S", kind = Kind.SERIES, status = Status.WATCHING, season = 1, episode = 1, updatedAt = 1)
-        val finished = WatchItem(title = "D", kind = Kind.MOVIE, status = Status.FINISHED, updatedAt = 2)
+        val series = WatchItem(title = "S", progress = SeriesProgress(season = 1, episode = 1), status = Status.WATCHING, updatedAt = 1)
+        val finished = WatchItem(title = "D", progress = MovieProgress(), status = Status.FINISHED, updatedAt = 2)
         val vm = ListViewModel(FakeWatchRepository(listOf(series, finished)))
         vm.subscribe(backgroundScope)
         vm.onFilterChange(Status.FINISHED)
 
-        vm.onIncrementEpisode(series.id)
+        vm.onAdvance(series.id)
 
         assertEquals(Status.FINISHED, vm.uiState.value.filter)
         assertEquals(listOf("D"), vm.uiState.value.items.map { it.title })

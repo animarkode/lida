@@ -5,6 +5,8 @@ import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchEvent
 import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.data.model.progress.SeriesProgress
+import com.animarkode.lida.data.model.progress.emptyProgress
 import com.animarkode.lida.testing.FakeWatchRepository
 import com.animarkode.lida.testing.MainDispatcherRule
 import kotlinx.coroutines.CoroutineScope
@@ -32,7 +34,7 @@ class HomeViewModelTest {
     private val nowMillis = millis(2026, 3, 15)
 
     private fun item(title: String, updatedAt: Long, status: Status = Status.WATCHING, kind: Kind = Kind.SERIES, deleted: Boolean = false) =
-        WatchItem(title = title, kind = kind, status = status, updatedAt = updatedAt, deleted = deleted)
+        WatchItem(title = title, progress = kind.emptyProgress(), status = status, updatedAt = updatedAt, deleted = deleted)
 
     private fun vm(repo: FakeWatchRepository, clock: () -> Long = { nowMillis }) = HomeViewModel(repo, clock, zone)
 
@@ -150,19 +152,19 @@ class HomeViewModelTest {
         assertEquals(1, vm.uiState.value.stats.episodes)
 
         clock = millis(2026, 4, 1, 1) // month rolled over while the app stayed open
-        repo.incrementEpisode(series.id) // any emission re-reads the clock; its event is at the fake's tiny counter
+        repo.advanceProgress(series.id) // any emission re-reads the clock; its event is at the fake's tiny counter
         assertEquals(0, vm.uiState.value.stats.episodes)
     }
 
     @Test
-    fun onIncrementEpisode_delegatesToRepository() = runTest {
+    fun onAdvance_delegatesToRepository() = runTest {
         val series = item("Show", 1)
         val repo = FakeWatchRepository(listOf(series))
         val vm = vm(repo)
         vm.subscribe(backgroundScope)
 
-        vm.onIncrementEpisode(series.id)
+        vm.onAdvance(series.id)
 
-        assertEquals(1, repo.rows.single().episode)
+        assertEquals(SeriesProgress(season = 1, episode = 1), repo.rows.single().progress)
     }
 }

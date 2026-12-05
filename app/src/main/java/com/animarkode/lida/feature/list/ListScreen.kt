@@ -55,7 +55,7 @@ fun ListScreen(
         state = state,
         onAdd = onAdd,
         onOpen = onOpen,
-        onIncrement = viewModel::onIncrementEpisode,
+        onIncrement = viewModel::onAdvance,
         onFilterChange = viewModel::onFilterChange,
     )
 }

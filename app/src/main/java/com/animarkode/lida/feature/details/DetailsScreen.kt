@@ -42,6 +42,8 @@ import com.animarkode.lida.R
 import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.data.model.progress.MovieProgress
+import com.animarkode.lida.data.model.progress.SeriesProgress
 import com.animarkode.lida.ui.components.AnimatedCounterText
 import com.animarkode.lida.ui.components.RatingStars
 import com.animarkode.lida.ui.theme.HeroShape
@@ -195,6 +197,11 @@ private fun MetaChip(text: String, highlighted: Boolean = false, @DrawableRes ic
 
 @Composable
 private fun WhereIStopped(item: WatchItem) {
+    // Transitional (Task 4 replaces this with per-kind progress UI).
+    val series = item.progress as? SeriesProgress
+    val season = series?.season
+    val episode = series?.episode
+    val timestamp = series?.timestamp ?: (item.progress as? MovieProgress)?.timestamp
     val none = stringResource(R.string.value_none)
     Surface(
         shape = HeroShape,
@@ -209,10 +216,10 @@ private fun WhereIStopped(item: WatchItem) {
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (item.kind == Kind.SERIES) {
-                    StopValue(stringResource(R.string.field_season), item.season?.toString() ?: none, Modifier.weight(1f), accent = true)
-                    StopValue(stringResource(R.string.field_episode), item.episode?.toString() ?: none, Modifier.weight(1f), accent = true)
+                    StopValue(stringResource(R.string.field_season), season?.toString() ?: none, Modifier.weight(1f), accent = true)
+                    StopValue(stringResource(R.string.field_episode), episode?.toString() ?: none, Modifier.weight(1f), accent = true)
                 }
-                StopValue(stringResource(R.string.field_timestamp), item.timestamp ?: none, Modifier.weight(1f))
+                StopValue(stringResource(R.string.field_timestamp), timestamp ?: none, Modifier.weight(1f))
             }
             val date = remember(item.updatedAt) { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(item.updatedAt)) }
             Text(

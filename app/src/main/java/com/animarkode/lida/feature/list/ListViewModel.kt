@@ -33,8 +33,8 @@ class ListViewModel(private val repository: WatchRepository) : ViewModel() {
         filter.value = status
     }
 
-    fun onIncrementEpisode(id: String) {
-        viewModelScope.launch { repository.incrementEpisode(id) }
+    fun onAdvance(id: String) {
+        viewModelScope.launch { repository.advanceProgress(id) }
     }
 
     companion object {

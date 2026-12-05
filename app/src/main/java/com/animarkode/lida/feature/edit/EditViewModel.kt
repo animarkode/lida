@@ -13,6 +13,9 @@ import com.animarkode.lida.data.WatchRepository
 import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.data.model.progress.MangaProgress
+import com.animarkode.lida.data.model.progress.MovieProgress
+import com.animarkode.lida.data.model.progress.SeriesProgress
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,9 +43,9 @@ class EditViewModel(
                         title = item.title,
                         kind = item.kind,
                         status = item.status,
-                        season = item.season,
-                        episode = item.episode,
-                        timestampSeconds = item.timestamp?.let(::parseTimestamp),
+                        season = (item.progress as? SeriesProgress)?.season,
+                        episode = (item.progress as? SeriesProgress)?.episode,
+                        timestampSeconds = item.storedTimestamp()?.let(::parseTimestamp),
                         platform = item.platform.orEmpty(),
                         rating = item.rating,
                         notes = item.notes.orEmpty(),
@@ -98,15 +101,17 @@ class EditViewModel(
             _uiState.update { it.copy(titleError = title.isEmpty(), platformError = platform.isEmpty()) }
             return
         }
-        val isSeries = state.kind == Kind.SERIES
-        val base = original ?: WatchItem(title = title, kind = state.kind, updatedAt = 0)
+        val timestamp = keepStoredFormat(original?.storedTimestamp(), state.timestampSeconds)
+        val progress = when (state.kind) {
+            Kind.SERIES -> SeriesProgress(season = state.season, episode = state.episode, timestamp = timestamp)
+            Kind.MOVIE -> MovieProgress(timestamp = timestamp)
+            Kind.MANGA -> MangaProgress()
+        }
+        val base = original ?: WatchItem(title = title, progress = progress, updatedAt = 0)
         val item = base.copy(
             title = title,
-            kind = state.kind,
             status = state.status,
-            season = if (isSeries) state.season else null,
-            episode = if (isSeries) state.episode else null,
-            timestamp = keepStoredFormat(base.timestamp, state.timestampSeconds),
+            progress = progress,
             platform = platform,
             rating = state.rating,
             notes = state.notes.trim().ifEmpty { null },
@@ -136,6 +141,13 @@ class EditViewModel(
             }
         }
     }
+}
+
+/** Transitional until Task 4: the timecode of a series or movie, null for other kinds. */
+private fun WatchItem.storedTimestamp(): String? = when (val p = progress) {
+    is SeriesProgress -> p.timestamp
+    is MovieProgress -> p.timestamp
+    is MangaProgress -> null
 }
 
 /** Keeps the stored string while the time is unchanged (so "01:05" is not rewritten as "1:05"). */

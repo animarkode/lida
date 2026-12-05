@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.data.model.progress.MovieProgress
+import com.animarkode.lida.data.model.progress.SeriesProgress
 import com.animarkode.lida.testing.FakeWatchRepository
 import com.animarkode.lida.testing.MainDispatcherRule
 import kotlinx.coroutines.flow.first
@@ -20,8 +22,8 @@ class EditViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val severance = WatchItem(
-        title = "Severance", kind = Kind.SERIES, status = Status.FINISHED,
-        season = 1, episode = 3, updatedAt = 1, platform = "Max",
+        title = "Severance", progress = SeriesProgress(season = 1, episode = 3), status = Status.FINISHED,
+        updatedAt = 1, platform = "Max",
     )
 
     private fun newVm(repo: FakeWatchRepository) = EditViewModel(SavedStateHandle(), repo)
@@ -72,7 +74,7 @@ class EditViewModelTest {
         vm.onTimeClear()
         vm.save()
 
-        assertNull(repo.rows.single().timestamp)
+        assertEquals(SeriesProgress(), repo.rows.single().progress)
     }
 
     @Test
@@ -83,9 +85,7 @@ class EditViewModelTest {
         vm.save()
 
         val saved = repo.rows.single()
-        assertEquals(Kind.MOVIE, saved.kind)
-        assertNull(saved.season)
-        assertNull(saved.episode)
+        assertEquals(MovieProgress(), saved.progress)
     }
 
     @Test
@@ -171,17 +171,17 @@ class EditViewModelTest {
 
     @Test
     fun storedTimestamp_loadsAsSecondsAndSavesBack() {
-        val stored = severance.copy(timestamp = "1:12:40")
+        val stored = severance.copy(progress = SeriesProgress(season = 1, episode = 3, timestamp = "1:12:40"))
         val repo = FakeWatchRepository(listOf(stored))
         val vm = editVm(repo, stored.id)
         assertEquals(4360, vm.uiState.value.timestampSeconds)
         vm.save()
-        assertEquals("1:12:40", repo.rows.single().timestamp)
+        assertEquals(SeriesProgress(season = 1, episode = 3, timestamp = "1:12:40"), repo.rows.single().progress)
     }
 
     @Test
     fun storedInvalidTimestamp_loadsAsNull() {
-        val stored = severance.copy(timestamp = "garbage")
+        val stored = severance.copy(progress = SeriesProgress(season = 1, episode = 3, timestamp = "garbage"))
         val vm = editVm(FakeWatchRepository(listOf(stored)), stored.id)
         assertNull(vm.uiState.value.timestampSeconds)
     }
@@ -240,10 +240,7 @@ class EditViewModelTest {
         vm.onTimeShift(1450)
         vm.save()
 
-        val saved = repo.rows.single()
-        assertEquals(1, saved.season)
-        assertEquals(1, saved.episode)
-        assertEquals("24:10", saved.timestamp)
+        assertEquals(SeriesProgress(season = 1, episode = 1, timestamp = "24:10"), repo.rows.single().progress)
     }
 
     @Test
@@ -258,21 +255,21 @@ class EditViewModelTest {
     @Test
     fun untouchedTimestamp_isSavedExactlyAsStored() {
         listOf("01:05", "75:30").forEach { stored ->
-            val item = severance.copy(timestamp = stored)
+            val item = severance.copy(progress = SeriesProgress(season = 1, episode = 3, timestamp = stored))
             val repo = FakeWatchRepository(listOf(item))
             editVm(repo, item.id).save()
-            assertEquals(stored, repo.rows.single().timestamp)
+            assertEquals(stored, (repo.rows.single().progress as SeriesProgress).timestamp)
         }
     }
 
     @Test
     fun editedTimestamp_isRewrittenCanonically() {
-        val item = severance.copy(timestamp = "01:05")
+        val item = severance.copy(progress = SeriesProgress(season = 1, episode = 3, timestamp = "01:05"))
         val repo = FakeWatchRepository(listOf(item))
         val vm = editVm(repo, item.id)
         vm.onTimeShift(60)
         vm.save()
-        assertEquals("2:05", repo.rows.single().timestamp)
+        assertEquals("2:05", (repo.rows.single().progress as SeriesProgress).timestamp)
     }
 
     @Test

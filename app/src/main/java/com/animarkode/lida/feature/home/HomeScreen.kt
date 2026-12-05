@@ -45,6 +45,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.animarkode.lida.R
 import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.data.model.progress.MovieProgress
+import com.animarkode.lida.data.model.progress.SeriesProgress
 import com.animarkode.lida.ui.components.AnimatedCounterText
 import com.animarkode.lida.ui.components.metaText
 import com.animarkode.lida.ui.theme.HeroShape
@@ -61,7 +63,7 @@ fun HomeScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     HomeContent(
         state = state,
-        onIncrement = viewModel::onIncrementEpisode,
+        onIncrement = viewModel::onAdvance,
         onOpen = onOpen,
         onAdd = onAdd,
     )
@@ -160,6 +162,11 @@ fun HomeContent(
 
 @Composable
 private fun HeroCard(item: WatchItem, onIncrement: () -> Unit, onOpen: () -> Unit) {
+    // Transitional (Task 4 replaces this with per-kind progress UI).
+    val series = item.progress as? SeriesProgress
+    val season = series?.season
+    val episode = series?.episode
+    val timestamp = series?.timestamp ?: (item.progress as? MovieProgress)?.timestamp
     Surface(
         shape = HeroShape,
         color = MaterialTheme.colorScheme.primaryContainer,
@@ -184,13 +191,13 @@ private fun HeroCard(item: WatchItem, onIncrement: () -> Unit, onOpen: () -> Uni
                 }
             }
             val isSeries = item.kind == Kind.SERIES
-            if (isSeries || item.timestamp != null) {
+            if (isSeries || timestamp != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
                     if (isSeries) {
                         key(item.id) {
                             AnimatedCounterText(
-                                if (item.episode != null) {
-                                    stringResource(R.string.season_episode, item.season ?: 1, item.episode)
+                                if (episode != null) {
+                                    stringResource(R.string.season_episode, season ?: 1, episode)
                                 } else {
                                     stringResource(R.string.season_episode_empty)
                                 },
@@ -198,7 +205,7 @@ private fun HeroCard(item: WatchItem, onIncrement: () -> Unit, onOpen: () -> Uni
                             )
                         }
                     }
-                    item.timestamp?.let { Text(it, style = MaterialTheme.typography.numberMedium) }
+                    timestamp?.let { Text(it, style = MaterialTheme.typography.numberMedium) }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -210,8 +217,8 @@ private fun HeroCard(item: WatchItem, onIncrement: () -> Unit, onOpen: () -> Uni
                         Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(8.dp))
                         Text(
-                            if (item.episode != null) {
-                                stringResource(R.string.watched_episode, item.episode)
+                            if (episode != null) {
+                                stringResource(R.string.watched_episode, episode)
                             } else {
                                 stringResource(R.string.start_episode)
                             },
@@ -258,6 +265,11 @@ private fun UpNextRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Transitional (Task 4 replaces this with per-kind progress UI).
+    val series = item.progress as? SeriesProgress
+    val season = series?.season
+    val episode = series?.episode
+    val timestamp = series?.timestamp ?: (item.progress as? MovieProgress)?.timestamp
     Card(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
@@ -285,10 +297,10 @@ private fun UpNextRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            val trailing = if (item.kind == Kind.SERIES && item.episode != null) {
-                stringResource(R.string.season_episode, item.season ?: 1, item.episode)
+            val trailing = if (item.kind == Kind.SERIES && episode != null) {
+                stringResource(R.string.season_episode, season ?: 1, episode)
             } else {
-                item.timestamp
+                timestamp
             }
             trailing?.let {
                 Text(it, style = MaterialTheme.typography.numberSmall, color = MaterialTheme.colorScheme.primary)

@@ -10,9 +10,10 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.animarkode.lida.R
-import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.data.model.progress.MovieProgress
+import com.animarkode.lida.data.model.progress.SeriesProgress
 import com.animarkode.lida.ui.theme.LidaTheme
 import java.text.DateFormat
 import java.util.Date
@@ -30,8 +31,8 @@ class DetailsScreenTest {
     private fun str(id: Int, vararg args: Any) = context.getString(id, *args)
 
     private val ted = WatchItem(
-        id = "ted-id", title = "Ted Lasso", kind = Kind.SERIES, status = Status.WATCHING,
-        season = 3, episode = 7, timestamp = "24:10", updatedAt = 1_700_000_000_000L,
+        id = "ted-id", title = "Ted Lasso", status = Status.WATCHING,
+        progress = SeriesProgress(season = 3, episode = 7, timestamp = "24:10"), updatedAt = 1_700_000_000_000L,
         platform = "Apple TV+", rating = 4, notes = "Skip the recap.",
     )
 
@@ -64,7 +65,7 @@ class DetailsScreenTest {
 
     @Test
     fun missingValues_showDash() {
-        show(DetailsUiState.Content(ted.copy(season = null, episode = null, timestamp = null, platform = null)))
+        show(DetailsUiState.Content(ted.copy(progress = SeriesProgress(), platform = null)))
 
         composeRule.onAllNodesWithText(str(R.string.value_none)).assertCountEquals(3)
         composeRule.onNodeWithText("Apple TV+").assertDoesNotExist()
@@ -126,7 +127,7 @@ class DetailsScreenTest {
 
     @Test
     fun movie_hidesSeasonAndEpisode_keepsTimecode() {
-        show(DetailsUiState.Content(ted.copy(kind = Kind.MOVIE, season = null, episode = null)))
+        show(DetailsUiState.Content(ted.copy(progress = MovieProgress(timestamp = "24:10"))))
 
         composeRule.onNodeWithText(str(R.string.field_season)).assertDoesNotExist()
         composeRule.onNodeWithText(str(R.string.field_episode)).assertDoesNotExist()

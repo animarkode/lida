@@ -11,8 +11,9 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.animarkode.lida.R
-import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.data.model.progress.MovieProgress
+import com.animarkode.lida.data.model.progress.SeriesProgress
 import com.animarkode.lida.ui.theme.LidaTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -40,11 +41,11 @@ class HomeScreenTest {
     }
 
     private val hero = WatchItem(
-        title = "Ted Lasso", kind = Kind.SERIES, season = 3, episode = 7, timestamp = "24:10",
+        title = "Ted Lasso", progress = SeriesProgress(season = 3, episode = 7, timestamp = "24:10"),
         platform = "Apple TV+", updatedAt = System.currentTimeMillis(),
     )
     private val other = WatchItem(
-        title = "Dune: Part Two", kind = Kind.MOVIE, timestamp = "1:12:40", platform = "Max",
+        title = "Dune: Part Two", progress = MovieProgress(timestamp = "1:12:40"), platform = "Max",
         updatedAt = System.currentTimeMillis(),
     )
 
@@ -71,7 +72,7 @@ class HomeScreenTest {
 
     @Test
     fun hero_withoutEpisode_offersStart() {
-        show(HomeUiState(hero = hero.copy(episode = null, season = null), isLoading = false))
+        show(HomeUiState(hero = hero.copy(progress = SeriesProgress(timestamp = "24:10")), isLoading = false))
 
         composeRule.onNodeWithText(str(R.string.start_episode)).assertIsDisplayed()
     }
