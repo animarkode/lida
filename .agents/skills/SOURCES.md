@@ -18,3 +18,5 @@ These skills are vendored copies of upstream skills, copied verbatim. To update,
 | edge-to-edge | https://github.com/android/skills | Apache-2.0 | c72942584fff970dac86ced78b367fce0c441e52 |
 | jetpack-compose-performance | https://github.com/android/skills | Apache-2.0 | c72942584fff970dac86ced78b367fce0c441e52 |
 | testing-setup | https://github.com/android/skills | Apache-2.0 | c72942584fff970dac86ced78b367fce0c441e52 |
+| clean-code | https://github.com/sickn33/antigravity-awesome-skills | MIT (code) / CC BY 4.0 (content) | 6c7b341823618ce04329bd675b5059e80235691e |
+| uncle-bob-craft | https://github.com/sickn33/antigravity-awesome-skills | MIT (code) / CC BY 4.0 (content) | 6c7b341823618ce04329bd675b5059e80235691e |
