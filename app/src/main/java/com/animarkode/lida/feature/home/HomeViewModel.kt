@@ -8,9 +8,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.animarkode.lida.LidaApp
 import com.animarkode.lida.data.WatchRepository
-import com.animarkode.lida.data.model.EventType
-import com.animarkode.lida.data.model.Kind
-import com.animarkode.lida.data.model.Status
+import com.animarkode.lida.data.model.enums.EventType
+import com.animarkode.lida.data.model.enums.Kind
+import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchEvent
 import com.animarkode.lida.data.model.WatchItem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,8 +42,8 @@ class HomeViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
-    fun onIncrementEpisode(id: String) {
-        viewModelScope.launch { repository.incrementEpisode(id) }
+    fun onAdvance(id: String) {
+        viewModelScope.launch { repository.advanceProgress(id) }
     }
 
     private fun monthStartMillis(): Long =
@@ -57,16 +57,20 @@ class HomeViewModel(
         // A title finished, reopened and finished again in the same month still counts once.
         val finished = live.filter { it.type == EventType.FINISHED }.distinctBy { it.itemId }
         return HomeUiState(
-            hero = watching.firstOrNull(),
-            upNext = watching.drop(1),
+            tabs = Kind.entries.associateWith { kind -> homeTab(watching.filter { it.kind == kind }) },
+            initialKind = watching.firstOrNull()?.kind ?: Kind.MOVIE,
             stats = MonthStats(
                 episodes = live.count { it.type == EventType.EPISODE_WATCHED },
+                chapters = live.count { it.type == EventType.CHAPTER_READ },
                 finished = finished.size,
                 movies = finished.count { byId.getValue(it.itemId).kind == Kind.MOVIE },
             ),
             isLoading = false,
         )
     }
+
+    /** [watching] must already be sorted newest first. */
+    private fun homeTab(watching: List<WatchItem>) = HomeTab(hero = watching.firstOrNull(), upNext = watching.drop(1))
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {

@@ -3,8 +3,10 @@ package com.animarkode.lida.data.local
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.animarkode.lida.data.model.Kind
-import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.data.local.entity.WatchItemEntity
+import com.animarkode.lida.data.model.enums.Kind
+import com.animarkode.lida.data.model.enums.Status
+import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -31,8 +33,10 @@ class WatchItemDaoTest {
     @After
     fun tearDown() = db.close()
 
-    private fun item(title: String, updatedAt: Long = 0, deleted: Boolean = false) =
-        WatchItem(title = title, kind = Kind.MOVIE, updatedAt = updatedAt, deleted = deleted)
+    private fun item(title: String, updatedAt: Long = 0, deleted: Boolean = false) = WatchItemEntity(
+        id = UUID.randomUUID().toString(), title = title, tmdbId = null, kind = Kind.MOVIE, status = Status.WATCHING,
+        updatedAt = updatedAt, deleted = deleted, platform = null, rating = null, notes = null,
+    )
 
     @Test
     fun observeActive_sortsByUpdatedAtDesc() = runTest {

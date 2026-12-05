@@ -5,8 +5,9 @@
     <string name="filter_planned">Planowane</string>
     <string name="filter_finished">Obejrzane</string>
     <string name="add_title">Dodaj tytuł</string>
+    <string name="add_choose_kind">Co dodajesz?</string>
     <string name="empty_title">Na razie pusto</string>
-    <string name="empty_hint">Dodaj film lub serial, aby pamiętać, na czym skończył się seans.</string>
+    <string name="empty_hint">Dodaj film, serial lub mangę, aby pamiętać, w którym miejscu przerwano.</string>
     <string name="empty_filter_watching">Obecnie nic nie oglądasz.</string>
     <string name="empty_filter_planned">Nic jeszcze nie zaplanowano.</string>
     <string name="empty_filter_finished">Brak obejrzanych tytułów.</string>
@@ -22,11 +23,14 @@
     <string name="field_title">Tytuł</string>
     <string name="kind_movie">Film</string>
     <string name="kind_series">Serial</string>
+    <string name="kind_manga">Manga</string>
+    <string name="tab_movies">Filmy</string>
+    <string name="tab_series">Seriale</string>
+    <string name="tab_manga">Manga</string>
     <string name="field_season">Sezon</string>
     <string name="field_episode">Odcinek</string>
     <string name="save">Zapisz</string>
     <string name="error_title">Podaj tytuł</string>
-    <string name="label_type">Typ</string>
     <string name="label_status">Status</string>
     <string name="status_watching">Oglądam</string>
     <string name="status_planned">Planowane</string>
@@ -35,6 +39,21 @@
     <string name="season_increase">Zwiększ sezon</string>
     <string name="episode_decrease">Zmniejsz odcinek</string>
     <string name="episode_increase">Zwiększ odcinek</string>
+    <string name="field_volume">Tom</string>
+    <string name="field_chapter">Rozdział</string>
+    <string name="field_page">Strona</string>
+    <string name="volume_short">T. %1$d</string>
+    <string name="chapter_short">Rozdz. %1$d</string>
+    <string name="page_short">s. %1$d</string>
+    <string name="manga_progress_empty">Nie rozpoczęto</string>
+    <string name="read_chapter">Przeczytano rozdz. %1$d</string>
+    <string name="start_chapter">Zacznij czytać</string>
+    <string name="volume_decrease">Zmniejsz tom</string>
+    <string name="volume_increase">Zwiększ tom</string>
+    <string name="chapter_decrease">Zmniejsz rozdział</string>
+    <string name="chapter_increase">Zwiększ rozdział</string>
+    <string name="page_decrease">Zmniejsz stronę</string>
+    <string name="page_increase">Zwiększ stronę</string>
     <string name="value_none">–</string>
     <string name="time_label">Znacznik czasu · opcjonalnie</string>
     <string name="time_clear">Wyczyść</string>
@@ -81,6 +100,12 @@
         <item quantity="few">Odcinki</item>
         <item quantity="many">Odcinków</item>
         <item quantity="other">Odcinka</item>
+    </plurals>
+    <plurals name="stat_chapters" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Rozdział</item>
+        <item quantity="few">Rozdziały</item>
+        <item quantity="many">Rozdziałów</item>
+        <item quantity="other">Rozdziału</item>
     </plurals>
     <plurals name="stat_movies" tools:ignore="ImpliedQuantity">
         <item quantity="one">Film</item>

@@ -1,8 +1,8 @@
 package com.animarkode.lida.testing
 
 import com.animarkode.lida.data.WatchRepository
-import com.animarkode.lida.data.model.EventType
-import com.animarkode.lida.data.model.Status
+import com.animarkode.lida.data.model.enums.EventType
+import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchEvent
 import com.animarkode.lida.data.model.WatchItem
 import kotlinx.coroutines.flow.Flow
@@ -46,11 +46,12 @@ class FakeWatchRepository(initial: List<WatchItem> = emptyList()) : WatchReposit
         }
     }
 
-    override suspend fun incrementEpisode(id: String) {
+    override suspend fun advanceProgress(id: String) {
         val item = getItem(id) ?: return
+        val advance = item.progress.advanced() ?: return
         val at = ++now
-        put(item.copy(season = item.season ?: 1, episode = (item.episode ?: 0) + 1, timestamp = null, updatedAt = at))
-        addEvent(WatchEvent(itemId = id, at = at, type = EventType.EPISODE_WATCHED))
+        put(item.copy(progress = advance.progress, updatedAt = at))
+        addEvent(WatchEvent(itemId = id, at = at, type = advance.event))
     }
 
     override suspend fun delete(id: String) {

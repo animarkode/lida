@@ -1,6 +1,6 @@
 package com.animarkode.lida.feature.list
 
-import com.animarkode.lida.data.model.Status
+import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchItem
 
 data class ListUiState(

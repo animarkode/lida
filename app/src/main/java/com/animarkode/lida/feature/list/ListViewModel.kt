@@ -8,7 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.animarkode.lida.LidaApp
 import com.animarkode.lida.data.WatchRepository
-import com.animarkode.lida.data.model.Status
+import com.animarkode.lida.data.model.enums.Status
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,8 +33,8 @@ class ListViewModel(private val repository: WatchRepository) : ViewModel() {
         filter.value = status
     }
 
-    fun onIncrementEpisode(id: String) {
-        viewModelScope.launch { repository.incrementEpisode(id) }
+    fun onAdvance(id: String) {
+        viewModelScope.launch { repository.advanceProgress(id) }
     }
 
     companion object {

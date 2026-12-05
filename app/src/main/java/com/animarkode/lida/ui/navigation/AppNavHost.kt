@@ -50,7 +50,7 @@ import com.animarkode.lida.feature.list.ListScreen
 private const val HOME = "home"
 private const val LIBRARY = "list"
 private const val DETAILS = "details/{id}"
-private const val EDIT = "edit?id={id}"
+private const val EDIT = "edit?id={id}&kind={kind}"
 
 /** Test tag of the bottom navigation bar. */
 internal const val BOTTOM_BAR_TAG = "bottom_nav"
@@ -161,13 +161,13 @@ fun AppNavHost() {
         ) {
             composable(HOME) { entry ->
                 HomeScreen(
-                    onAdd = { entry.ifResumed { navController.navigate("edit") } },
+                    onAdd = { kind -> entry.ifResumed { navController.navigate("edit?kind=${kind.name}") } },
                     onOpen = { id -> entry.ifResumed { navController.navigate(detailsRoute(id)) } },
                 )
             }
             composable(LIBRARY) { entry ->
                 ListScreen(
-                    onAdd = { entry.ifResumed { navController.navigate("edit") } },
+                    onAdd = { kind -> entry.ifResumed { navController.navigate("edit?kind=${kind.name}") } },
                     onOpen = { id -> entry.ifResumed { navController.navigate(detailsRoute(id)) } },
                 )
             }
@@ -182,7 +182,10 @@ fun AppNavHost() {
             }
             composable(
                 route = EDIT,
-                arguments = listOf(navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                arguments = listOf(
+                    navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("kind") { type = NavType.StringType; nullable = true; defaultValue = null },
+                ),
             ) { entry ->
                 EditScreen(onDone = { entry.ifResumed { navController.popBackStack() } })
             }

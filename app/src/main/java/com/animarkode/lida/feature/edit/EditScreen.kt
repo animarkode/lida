@@ -72,8 +72,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.animarkode.lida.R
-import com.animarkode.lida.data.model.Kind
-import com.animarkode.lida.data.model.Status
+import com.animarkode.lida.data.model.enums.Status
+import com.animarkode.lida.feature.edit.progress.EditProgressSection
+import com.animarkode.lida.feature.edit.progress.ProgressDraft
 import com.animarkode.lida.ui.components.RatingInput
 import com.animarkode.lida.ui.theme.LidaShapes
 import com.animarkode.lida.ui.theme.numberLarge
@@ -89,15 +90,11 @@ fun EditScreen(
     EditContent(
         state = state,
         onTitleChange = viewModel::onTitleChange,
-        onKindChange = viewModel::onKindChange,
         onStatusChange = viewModel::onStatusChange,
         onPlatformChange = viewModel::onPlatformChange,
         onRatingChange = viewModel::onRatingChange,
         onNotesChange = viewModel::onNotesChange,
-        onSeasonDecrement = viewModel::onSeasonDecrement,
-        onSeasonIncrement = viewModel::onSeasonIncrement,
-        onEpisodeDecrement = viewModel::onEpisodeDecrement,
-        onEpisodeIncrement = viewModel::onEpisodeIncrement,
+        onDraftChange = viewModel::onDraftChange,
         onTimeShift = viewModel::onTimeShift,
         onTimeFieldChange = viewModel::onTimeFieldChange,
         onTimeClear = viewModel::onTimeClear,
@@ -107,7 +104,6 @@ fun EditScreen(
     )
 }
 
-private val KIND_OPTIONS = listOf(Kind.MOVIE to R.string.kind_movie, Kind.SERIES to R.string.kind_series)
 private val STATUS_OPTIONS = listOf(
     Status.WATCHING to R.string.status_watching,
     Status.PLANNED to R.string.status_planned,
@@ -125,15 +121,11 @@ private val SHIFT_OPTIONS = listOf(
 internal fun EditContent(
     state: EditUiState,
     onTitleChange: (String) -> Unit,
-    onKindChange: (Kind) -> Unit,
     onStatusChange: (Status) -> Unit,
     onPlatformChange: (String) -> Unit,
     onRatingChange: (Int) -> Unit,
     onNotesChange: (String) -> Unit,
-    onSeasonDecrement: () -> Unit,
-    onSeasonIncrement: () -> Unit,
-    onEpisodeDecrement: () -> Unit,
-    onEpisodeIncrement: () -> Unit,
+    onDraftChange: (ProgressDraft) -> Unit,
     onTimeShift: (Int) -> Unit,
     onTimeFieldChange: (TimecodeField, String) -> Unit,
     onTimeClear: () -> Unit,
@@ -174,30 +166,8 @@ internal fun EditContent(
                 singleLine = true,
                 capitalization = KeyboardCapitalization.Words,
             )
-            SegmentGroup(R.string.label_type, KIND_OPTIONS, state.kind, onKindChange)
             SegmentGroup(R.string.label_status, STATUS_OPTIONS, state.status, onStatusChange)
-            if (state.kind == Kind.SERIES) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Stepper(
-                        label = R.string.field_season,
-                        value = state.season,
-                        decreaseLabel = R.string.season_decrease,
-                        increaseLabel = R.string.season_increase,
-                        onDecrease = onSeasonDecrement,
-                        onIncrease = onSeasonIncrement,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Stepper(
-                        label = R.string.field_episode,
-                        value = state.episode,
-                        decreaseLabel = R.string.episode_decrease,
-                        increaseLabel = R.string.episode_increase,
-                        onDecrease = onEpisodeDecrement,
-                        onIncrease = onEpisodeIncrement,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            EditProgressSection(state.draft, onDraftChange, onTimeShift, onTimeFieldChange, onTimeClear)
             FormField(
                 value = state.platform,
                 onValueChange = onPlatformChange,
@@ -207,7 +177,6 @@ internal fun EditContent(
                 singleLine = true,
                 capitalization = KeyboardCapitalization.Words,
             )
-            TimecodeSection(state.timestampSeconds, onTimeShift, onTimeFieldChange, onTimeClear)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     stringResource(R.string.label_rating),
@@ -365,7 +334,7 @@ private fun SingleChoiceSegmentedButtonRowScope.Segment(
 }
 
 @Composable
-private fun Stepper(
+internal fun Stepper(
     @StringRes label: Int,
     value: Int?,
     @StringRes decreaseLabel: Int,
@@ -414,14 +383,15 @@ private fun Stepper(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TimecodeSection(
+internal fun TimecodeSection(
     seconds: Int?,
     onShift: (Int) -> Unit,
     onFieldChange: (TimecodeField, String) -> Unit,
     onClear: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val parts = seconds?.let(::splitTimestamp)
-    Surface(shape = LidaShapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Surface(modifier = modifier, shape = LidaShapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

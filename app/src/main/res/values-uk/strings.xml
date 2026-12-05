@@ -5,8 +5,9 @@
     <string name="filter_planned">У планах</string>
     <string name="filter_finished">Переглянуто</string>
     <string name="add_title">Додати назву</string>
+    <string name="add_choose_kind">Що додаємо?</string>
     <string name="empty_title">Тут поки порожньо</string>
-    <string name="empty_hint">Додай фільм або серіал, щоб пам\'ятати, де ти зупинився.</string>
+    <string name="empty_hint">Додай фільм, серіал або мангу, щоб пам\'ятати, де ти зупинився.</string>
     <string name="empty_filter_watching">Зараз нічого не дивишся.</string>
     <string name="empty_filter_planned">Нічого не заплановано.</string>
     <string name="empty_filter_finished">Ще нічого не переглянуто.</string>
@@ -22,11 +23,14 @@
     <string name="field_title">Назва</string>
     <string name="kind_movie">Фільм</string>
     <string name="kind_series">Серіал</string>
+    <string name="kind_manga">Манга</string>
+    <string name="tab_movies">Фільми</string>
+    <string name="tab_series">Серіали</string>
+    <string name="tab_manga">Манга</string>
     <string name="field_season">Сезон</string>
     <string name="field_episode">Епізод</string>
     <string name="save">Зберегти</string>
     <string name="error_title">Вкажи назву</string>
-    <string name="label_type">Тип</string>
     <string name="label_status">Статус</string>
     <string name="status_watching">Дивлюсь</string>
     <string name="status_planned">У планах</string>
@@ -35,6 +39,21 @@
     <string name="season_increase">Збільшити сезон</string>
     <string name="episode_decrease">Зменшити епізод</string>
     <string name="episode_increase">Збільшити епізод</string>
+    <string name="field_volume">Том</string>
+    <string name="field_chapter">Розділ</string>
+    <string name="field_page">Сторінка</string>
+    <string name="volume_short">Т. %1$d</string>
+    <string name="chapter_short">Розд. %1$d</string>
+    <string name="page_short">с. %1$d</string>
+    <string name="manga_progress_empty">Ще не почато</string>
+    <string name="read_chapter">Прочитано розд. %1$d</string>
+    <string name="start_chapter">Почати читати</string>
+    <string name="volume_decrease">Зменшити том</string>
+    <string name="volume_increase">Збільшити том</string>
+    <string name="chapter_decrease">Зменшити розділ</string>
+    <string name="chapter_increase">Збільшити розділ</string>
+    <string name="page_decrease">Зменшити сторінку</string>
+    <string name="page_increase">Збільшити сторінку</string>
     <string name="value_none">–</string>
     <string name="time_label">Таймкод · необов\'язково</string>
     <string name="time_clear">Очистити</string>
@@ -81,6 +100,12 @@
         <item quantity="few">Серії</item>
         <item quantity="many">Серій</item>
         <item quantity="other">Серії</item>
+    </plurals>
+    <plurals name="stat_chapters" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Розділ</item>
+        <item quantity="few">Розділи</item>
+        <item quantity="many">Розділів</item>
+        <item quantity="other">Розділу</item>
     </plurals>
     <plurals name="stat_movies" tools:ignore="ImpliedQuantity">
         <item quantity="one">Фільм</item>

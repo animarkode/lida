@@ -80,6 +80,8 @@ Skills live only in `.agents/skills/`; `.claude/skills/` holds relative symlinks
 | `kotlin-control-flow` | `when`, sealed exhaustiveness, smart casts, early returns |
 | `material-3` | Theme, tokens, M3 components, Expressive, screen audits |
 | `edge-to-edge` | System bar and keyboard insets |
+| `clean-code` | Naming, function and class size, comments, smells (Clean Code, Robert C. Martin) |
+| `uncle-bob-craft` | SOLID, dependency direction, boundaries, pattern use vs misuse; code review |
 | `testing-setup` | Test strategy and screenshot tests (`screenshotTests`, AGP 9.5+). Ignore its "install Hilt if no DI" step for now |
 | `/implement-issue <N> [--tier N] [--worktree]` | Issue to plan to implementation pipeline |
 

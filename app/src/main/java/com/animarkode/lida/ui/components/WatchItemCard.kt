@@ -1,6 +1,7 @@
 package com.animarkode.lida.ui.components
 
 import android.text.format.DateUtils
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,9 +30,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.animarkode.lida.R
-import com.animarkode.lida.data.model.Kind
-import com.animarkode.lida.data.model.Status
+import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.ui.kind.ui
 import com.animarkode.lida.ui.theme.numberMedium
 import com.animarkode.lida.ui.theme.numberSmall
 
@@ -42,6 +43,8 @@ fun WatchItemCard(
     onIncrement: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val kindUi = item.kind.ui()
+    val position = kindUi.position(item.progress)
     Card(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
@@ -68,38 +71,29 @@ fun WatchItemCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (item.kind == Kind.SERIES) {
+                kindUi.counter(item.progress)?.let { counter ->
                     key(item.id) {
                         AnimatedCounterText(
-                            if (item.episode != null) {
-                                stringResource(R.string.season_episode, item.season ?: 1, item.episode)
-                            } else {
-                                stringResource(R.string.season_episode_empty)
-                            },
+                            counter,
                             style = MaterialTheme.typography.numberMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
-                item.timestamp?.let { TimecodeChip(it) }
+                position?.let { PositionChip(it, kindUi.positionIcon) }
                 if (item.status == Status.FINISHED && item.rating != null && item.rating in 1..5) {
                     RatingStars(item.rating)
                 }
                 Spacer(Modifier.weight(1f))
-                if (item.kind == Kind.SERIES && item.status == Status.WATCHING) {
+                val advanceLabel = kindUi.advanceLabel(item.progress)
+                if (advanceLabel != null && item.status == Status.WATCHING) {
                     FilledTonalButton(
                         onClick = onIncrement,
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 16.dp),
                     ) {
                         Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp))
-                        Text(
-                            if (item.episode != null) {
-                                stringResource(R.string.watched_episode, item.episode)
-                            } else {
-                                stringResource(R.string.start_episode)
-                            },
-                        )
+                        Text(advanceLabel)
                     }
                 }
             }
@@ -108,7 +102,7 @@ fun WatchItemCard(
 }
 
 @Composable
-private fun TimecodeChip(timestamp: String) {
+private fun PositionChip(position: String, @DrawableRes icon: Int?) {
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = androidx.compose.ui.graphics.Color.Transparent,
@@ -119,14 +113,16 @@ private fun TimecodeChip(timestamp: String) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(
-                painterResource(R.drawable.ic_schedule),
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (icon != null) {
+                Icon(
+                    painterResource(icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Text(
-                timestamp,
+                position,
                 style = MaterialTheme.typography.numberSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -137,7 +133,7 @@ private fun TimecodeChip(timestamp: String) {
 /** "Series · Platform · 2 days ago"; a missing platform is omitted. */
 @Composable
 internal fun metaText(item: WatchItem): String {
-    val kind = stringResource(if (item.kind == Kind.SERIES) R.string.kind_series else R.string.kind_movie)
+    val kind = stringResource(item.kind.ui().label)
     val justNow = stringResource(R.string.just_now)
     val whenText = remember(item.updatedAt, justNow) {
         val now = System.currentTimeMillis()

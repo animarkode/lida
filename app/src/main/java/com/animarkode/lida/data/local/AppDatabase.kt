@@ -5,21 +5,35 @@ import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.animarkode.lida.data.local.entity.MangaProgressEntity
+import com.animarkode.lida.data.local.entity.MovieProgressEntity
+import com.animarkode.lida.data.local.entity.SeriesProgressEntity
+import com.animarkode.lida.data.local.entity.WatchItemEntity
 import com.animarkode.lida.data.model.WatchEvent
-import com.animarkode.lida.data.model.WatchItem
 
 @Database(
-    entities = [WatchItem::class, WatchEvent::class],
-    version = 2,
+    entities = [
+        WatchItemEntity::class,
+        MovieProgressEntity::class,
+        SeriesProgressEntity::class,
+        MangaProgressEntity::class,
+        WatchEvent::class,
+    ],
+    version = 3,
     exportSchema = true,
     autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun watchItemDao(): WatchItemDao
     abstract fun watchEventDao(): WatchEventDao
+    abstract fun movieProgressDao(): MovieProgressDao
+    abstract fun seriesProgressDao(): SeriesProgressDao
+    abstract fun mangaProgressDao(): MangaProgressDao
 
     companion object {
         fun build(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "lida.db").build()
+            Room.databaseBuilder(context, AppDatabase::class.java, "lida.db")
+                .addMigrations(MIGRATION_2_3)
+                .build()
     }
 }

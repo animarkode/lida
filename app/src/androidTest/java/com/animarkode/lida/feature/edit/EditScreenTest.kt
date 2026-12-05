@@ -32,8 +32,12 @@ import androidx.compose.ui.text.TextRange
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.animarkode.lida.R
-import com.animarkode.lida.data.model.Kind
-import com.animarkode.lida.data.model.Status
+import com.animarkode.lida.data.model.enums.Status
+import com.animarkode.lida.feature.edit.progress.MangaDraft
+import com.animarkode.lida.feature.edit.progress.MovieDraft
+import com.animarkode.lida.feature.edit.progress.ProgressDraft
+import com.animarkode.lida.feature.edit.progress.SeriesDraft
+import com.animarkode.lida.feature.edit.progress.TimedDraft
 import com.animarkode.lida.ui.theme.LidaTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -48,14 +52,11 @@ class EditScreenTest {
     private fun str(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
     private fun show(
-        state: EditUiState = EditUiState(title = "Ted Lasso", season = 3, episode = 7),
+        state: EditUiState = EditUiState(title = "Ted Lasso", draft = SeriesDraft(season = 3, episode = 7, timestampSeconds = null)),
         onStatusChange: (Status) -> Unit = {},
         onPlatformChange: (String) -> Unit = {},
         onRatingChange: (Int) -> Unit = {},
-        onSeasonDecrement: () -> Unit = {},
-        onSeasonIncrement: () -> Unit = {},
-        onEpisodeDecrement: () -> Unit = {},
-        onEpisodeIncrement: () -> Unit = {},
+        onDraftChange: (ProgressDraft) -> Unit = {},
         onTimeShift: (Int) -> Unit = {},
         onTimeFieldChange: (TimecodeField, String) -> Unit = { _, _ -> },
         onTimeClear: () -> Unit = {},
@@ -67,15 +68,11 @@ class EditScreenTest {
             EditContent(
                 state = state,
                 onTitleChange = {},
-                onKindChange = {},
                 onStatusChange = onStatusChange,
                 onPlatformChange = onPlatformChange,
                 onRatingChange = onRatingChange,
                 onNotesChange = {},
-                onSeasonDecrement = onSeasonDecrement,
-                onSeasonIncrement = onSeasonIncrement,
-                onEpisodeDecrement = onEpisodeDecrement,
-                onEpisodeIncrement = onEpisodeIncrement,
+                onDraftChange = onDraftChange,
                 onTimeShift = onTimeShift,
                 onTimeFieldChange = onTimeFieldChange,
                 onTimeClear = onTimeClear,
@@ -92,33 +89,65 @@ class EditScreenTest {
     private fun clickText(id: Int) = composeRule.onNodeWithText(str(id)).performScrollTo().performClick()
 
     @Test
-    fun steppers_callBack() {
-        var seasonDec = 0
-        var seasonInc = 0
-        var episodeDec = 0
-        var episodeInc = 0
-        show(
-            onSeasonDecrement = { seasonDec++ },
-            onSeasonIncrement = { seasonInc++ },
-            onEpisodeDecrement = { episodeDec++ },
-            onEpisodeIncrement = { episodeInc++ },
-        )
+    fun steppers_reportTheSteppedDraft() {
+        val drafts = mutableListOf<ProgressDraft>()
+        show(onDraftChange = { drafts += it })
 
         clickDescribed(R.string.season_decrease)
-        clickDescribed(R.string.season_increase)
         clickDescribed(R.string.season_increase)
         clickDescribed(R.string.episode_decrease)
         clickDescribed(R.string.episode_increase)
 
-        assertEquals(1, seasonDec)
-        assertEquals(2, seasonInc)
-        assertEquals(1, episodeDec)
-        assertEquals(1, episodeInc)
+        assertEquals(
+            listOf(
+                SeriesDraft(2, 7, null),
+                SeriesDraft(4, 7, null),
+                SeriesDraft(3, 6, null),
+                SeriesDraft(3, 8, null),
+            ),
+            drafts,
+        )
+    }
+
+    @Test
+    fun typeSegment_isGone() {
+        show()
+
+        composeRule.onNodeWithText(str(R.string.kind_movie)).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.kind_series)).assertDoesNotExist()
+    }
+
+    @Test
+    fun mangaDraft_showsVolumeChapterPageSteppers_andNoTimecode() {
+        val drafts = mutableListOf<ProgressDraft>()
+        show(EditUiState(title = "Berserk", draft = MangaDraft(volume = 2, chapter = 15, page = null)), onDraftChange = { drafts += it })
+
+        composeRule.onNodeWithText(str(R.string.field_volume)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.field_chapter)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.field_page)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(str(R.string.season_increase)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(str(R.string.time_hours)).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.time_clear)).assertDoesNotExist()
+
+        clickDescribed(R.string.volume_decrease)
+        clickDescribed(R.string.chapter_increase)
+        clickDescribed(R.string.page_decrease)
+        clickDescribed(R.string.page_increase)
+
+        assertEquals(
+            listOf(
+                MangaDraft(1, 15, null),
+                MangaDraft(2, 16, null),
+                MangaDraft(2, 15, null),
+                MangaDraft(2, 15, 1),
+            ),
+            drafts,
+        )
     }
 
     @Test
     fun steppers_showValuesOrDashWhenUnset() {
-        show(EditUiState(title = "x", season = 3, episode = null))
+        show(EditUiState(title = "x", draft = SeriesDraft(season = 3, episode = null, timestampSeconds = null)))
 
         composeRule.onNodeWithText("3").assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.value_none)).assertIsDisplayed()
@@ -160,7 +189,7 @@ class EditScreenTest {
 
     @Test
     fun steppers_hiddenForMovie() {
-        show(EditUiState(title = "Dune", kind = Kind.MOVIE))
+        show(EditUiState(title = "Dune", draft = MovieDraft(timestampSeconds = null)))
 
         composeRule.onNodeWithContentDescription(str(R.string.season_increase)).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(str(R.string.episode_increase)).assertDoesNotExist()
@@ -170,7 +199,7 @@ class EditScreenTest {
 
     @Test
     fun timeBoxes_showSplitTimecode() {
-        show(EditUiState(title = "x", timestampSeconds = 4360))
+        show(EditUiState(title = "x", draft = SeriesDraft(null, null, 4360)))
 
         box(R.string.time_hours).assertTextEquals("1")
         box(R.string.time_minutes).assertTextEquals("12")
@@ -179,7 +208,7 @@ class EditScreenTest {
 
     @Test
     fun timeBoxes_zeroIsPadded_unsetIsEmpty() {
-        show(EditUiState(title = "x", timestampSeconds = 0))
+        show(EditUiState(title = "x", draft = SeriesDraft(null, null, 0)))
         box(R.string.time_hours).assertTextEquals("0")
         box(R.string.time_minutes).assertTextEquals("00")
         box(R.string.time_seconds).assertTextEquals("00")
@@ -187,7 +216,7 @@ class EditScreenTest {
 
     @Test
     fun timeBoxes_unsetIsEmpty() {
-        show(EditUiState(title = "x", timestampSeconds = null))
+        show(EditUiState(title = "x", draft = SeriesDraft(null, null, null)))
         box(R.string.time_hours).assertTextEquals("")
         box(R.string.time_minutes).assertTextEquals("")
         box(R.string.time_seconds).assertTextEquals("")
@@ -196,7 +225,7 @@ class EditScreenTest {
     @Test
     fun timeBox_typingIntoFocusedBox_commitsTypedNumber() {
         val changes = mutableListOf<Pair<TimecodeField, String>>()
-        show(EditUiState(title = "x", timestampSeconds = 0), onTimeFieldChange = { f, t -> changes += f to t })
+        show(EditUiState(title = "x", draft = SeriesDraft(null, null, 0)), onTimeFieldChange = { f, t -> changes += f to t })
 
         box(R.string.time_hours).performTextReplacement("5")
 
@@ -206,7 +235,7 @@ class EditScreenTest {
     @Test
     fun timeBox_canBeClearedThenTyped() {
         val changes = mutableListOf<Pair<TimecodeField, String>>()
-        show(EditUiState(title = "x", timestampSeconds = 0), onTimeFieldChange = { f, t -> changes += f to t })
+        show(EditUiState(title = "x", draft = SeriesDraft(null, null, 0)), onTimeFieldChange = { f, t -> changes += f to t })
 
         box(R.string.time_minutes).performTextClearance()
         box(R.string.time_minutes).assertTextEquals("")
@@ -220,7 +249,7 @@ class EditScreenTest {
     @Test
     fun timeBox_thirdDigitIsIgnored() {
         val changes = mutableListOf<Pair<TimecodeField, String>>()
-        show(EditUiState(title = "x", timestampSeconds = 0), onTimeFieldChange = { f, t -> changes += f to t })
+        show(EditUiState(title = "x", draft = SeriesDraft(null, null, 0)), onTimeFieldChange = { f, t -> changes += f to t })
 
         box(R.string.time_seconds).performTextReplacement("12")
         box(R.string.time_seconds).performTextInput("3")
@@ -232,7 +261,7 @@ class EditScreenTest {
     @Test
     fun timeBox_nonDigitsAreIgnored() {
         val changes = mutableListOf<Pair<TimecodeField, String>>()
-        show(EditUiState(title = "x", timestampSeconds = 0), onTimeFieldChange = { f, t -> changes += f to t })
+        show(EditUiState(title = "x", draft = SeriesDraft(null, null, 0)), onTimeFieldChange = { f, t -> changes += f to t })
 
         box(R.string.time_minutes).performTextReplacement("4")
         box(R.string.time_minutes).performTextInput("x")
@@ -353,6 +382,10 @@ class EditScreenTest {
 
     private var hostState = EditUiState()
 
+    private val EditUiState.time: Int? get() = (draft as TimedDraft).timestampSeconds
+
+    private fun EditUiState.withTime(seconds: Int?) = copy(draft = (draft as TimedDraft).withTime(seconds))
+
     /** Hosts [EditContent] with real state, reducing time edits with the same rules as the view model. */
     private fun showStateful(initial: EditUiState) {
         hostState = initial
@@ -363,24 +396,18 @@ class EditScreenTest {
                 EditContent(
                     state = state,
                     onTitleChange = {},
-                    onKindChange = {},
                     onStatusChange = {},
                     onPlatformChange = {},
                     onRatingChange = {},
                     onNotesChange = {},
-                    onSeasonDecrement = {},
-                    onSeasonIncrement = {},
-                    onEpisodeDecrement = {},
-                    onEpisodeIncrement = {},
+                    onDraftChange = { state = state.copy(draft = it) },
                     onTimeShift = { d ->
-                        val total = ((state.timestampSeconds ?: 0).toLong() + d)
+                        val total = ((state.time ?: 0).toLong() + d)
                             .coerceIn(0L, MAX_TIMESTAMP_SECONDS.toLong()).toInt()
-                        state = state.copy(timestampSeconds = total)
+                        state = state.withTime(total)
                     },
-                    onTimeFieldChange = { f, t ->
-                        state = state.copy(timestampSeconds = applyTimeField(state.timestampSeconds, f, t))
-                    },
-                    onTimeClear = { state = state.copy(timestampSeconds = null) },
+                    onTimeFieldChange = { f, t -> state = state.withTime(applyTimeField(state.time, f, t)) },
+                    onTimeClear = { state = state.withTime(null) },
                     onSave = {},
                     onDelete = {},
                     onBack = {},
@@ -391,19 +418,19 @@ class EditScreenTest {
 
     @Test
     fun stateful_tapLeftOfHoursThenType5_givesFiveHours() {
-        showStateful(EditUiState(title = "x", timestampSeconds = 0))
+        showStateful(EditUiState(title = "x", draft = SeriesDraft(null, null, 0)))
 
         box(R.string.time_hours).assertTextEquals("0")
         box(R.string.time_hours).performTouchInput { click(centerLeft) }
         box(R.string.time_hours).performTextInput("5")
 
         box(R.string.time_hours).assertTextEquals("5")
-        assertEquals(5, splitTimestamp(hostState.timestampSeconds!!).hours)
+        assertEquals(5, splitTimestamp(hostState.time!!).hours)
     }
 
     @Test
     fun stateful_minutesTyped7Then5_showsCap59() {
-        showStateful(EditUiState(title = "x", timestampSeconds = 0))
+        showStateful(EditUiState(title = "x", draft = SeriesDraft(null, null, 0)))
 
         box(R.string.time_minutes).performClick()
         box(R.string.time_minutes).performTextInput("7")
@@ -411,12 +438,12 @@ class EditScreenTest {
         box(R.string.time_minutes).performTextInput("5")
 
         box(R.string.time_minutes).assertTextEquals("59")
-        assertEquals(59, splitTimestamp(hostState.timestampSeconds!!).minutes)
+        assertEquals(59, splitTimestamp(hostState.time!!).minutes)
     }
 
     @Test
     fun stateful_cappingToUnchangedValue_stillUpdatesTheBox() {
-        showStateful(EditUiState(title = "x", timestampSeconds = 59 * 60))
+        showStateful(EditUiState(title = "x", draft = SeriesDraft(null, null, 59 * 60)))
 
         // The first edit (replacing the selected "59" with "5") ends the "replace on first edit" mode;
         // typing 9 then brings the state back to 59.
@@ -429,12 +456,12 @@ class EditScreenTest {
         box(R.string.time_minutes).performTextInput("8")
 
         box(R.string.time_minutes).assertTextEquals("59")
-        assertEquals(59, splitTimestamp(hostState.timestampSeconds!!).minutes)
+        assertEquals(59, splitTimestamp(hostState.time!!).minutes)
     }
 
     @Test
     fun stateful_inputWhileSelectAllIsIntact_replacesWholeContent() {
-        showStateful(EditUiState(title = "x", timestampSeconds = 0))
+        showStateful(EditUiState(title = "x", draft = SeriesDraft(null, null, 0)))
 
         // Focus without a tap, so the select-all applied on focus is still in place.
         box(R.string.time_hours).performSemanticsAction(SemanticsActions.RequestFocus)
@@ -442,18 +469,18 @@ class EditScreenTest {
         box(R.string.time_hours).performTextInput("12")
 
         box(R.string.time_hours).assertTextEquals("12")
-        assertEquals(12, splitTimestamp(hostState.timestampSeconds!!).hours)
+        assertEquals(12, splitTimestamp(hostState.time!!).hours)
     }
 
     @Test
     fun stateful_chipShiftWhileBoxFocused_updatesTheBox() {
-        showStateful(EditUiState(title = "x", timestampSeconds = 0))
+        showStateful(EditUiState(title = "x", draft = SeriesDraft(null, null, 0)))
 
         box(R.string.time_minutes).performClick()
         clickText(R.string.time_shift_plus_5m)
 
         box(R.string.time_minutes).assertIsFocused()
         box(R.string.time_minutes).assertTextEquals("5")
-        assertEquals(300, hostState.timestampSeconds)
+        assertEquals(300, hostState.time)
     }
 }

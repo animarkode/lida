@@ -22,8 +22,11 @@ interface WatchRepository {
      */
     suspend fun save(item: WatchItem)
 
-    /** Bumps the episode and records an event; no-op for a missing or deleted item. */
-    suspend fun incrementEpisode(id: String)
+    /**
+     * Moves the item one unit forward (episode, chapter) and records the matching event; no-op for a missing
+     * or deleted item and for a kind without such a step.
+     */
+    suspend fun advanceProgress(id: String)
 
     /** Soft delete: marks the item as deleted. */
     suspend fun delete(id: String)

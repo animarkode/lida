@@ -1,12 +1,15 @@
 package com.animarkode.lida.data.local
 
+import android.database.Cursor
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
-import androidx.test.platform.app.InstrumentationRegistry
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.animarkode.lida.data.model.Kind
-import com.animarkode.lida.data.model.Status
+import androidx.test.platform.app.InstrumentationRegistry
+import com.animarkode.lida.data.LocalWatchRepository
 import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.data.model.enums.Status
+import com.animarkode.lida.data.model.progress.SeriesProgress
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,19 +27,6 @@ class MigrationTest {
         AppDatabase::class.java,
     )
 
-    private val expected = WatchItem(
-        id = "item-1",
-        title = "Severance",
-        tmdbId = 95396,
-        kind = Kind.SERIES,
-        status = Status.WATCHING,
-        season = 3,
-        episode = 7,
-        timestamp = "24:10",
-        updatedAt = 1234L,
-        deleted = false,
-    )
-
     private fun createV1WithData() {
         helper.createDatabase(dbName, 1).apply {
             execSQL(
@@ -45,6 +35,36 @@ class MigrationTest {
             )
             execSQL("INSERT INTO WatchEvent (id, itemId, at, type) VALUES ('event-1', 'item-1', 99, 'EPISODE_WATCHED')")
             close()
+        }
+    }
+
+    private fun createV2WithData() {
+        helper.createDatabase(dbName, 2).apply {
+            val columns = "id, title, tmdbId, kind, status, season, episode, timestamp, updatedAt, deleted, platform, rating, notes"
+            execSQL("INSERT INTO WatchItem ($columns) VALUES ('s1', 'Severance', 95396, 'SERIES', 'WATCHING', 3, 7, '24:10', 10, 0, 'Apple TV', 5, 'great')")
+            execSQL("INSERT INTO WatchItem ($columns) VALUES ('s2', 'Shogun', NULL, 'SERIES', 'PLANNED', NULL, NULL, NULL, 20, 0, NULL, NULL, NULL)")
+            execSQL("INSERT INTO WatchItem ($columns) VALUES ('s3', 'Lost', 4607, 'SERIES', 'FINISHED', 1, 2, NULL, 30, 1, 'Netflix', 2, 'meh')")
+            execSQL("INSERT INTO WatchItem ($columns) VALUES ('m1', 'Dune', 693134, 'MOVIE', 'WATCHING', NULL, NULL, '1:02:03', 40, 0, 'Max', NULL, NULL)")
+            execSQL("INSERT INTO WatchItem ($columns) VALUES ('m2', 'Heat', NULL, 'MOVIE', 'FINISHED', NULL, NULL, NULL, 50, 0, NULL, 4, NULL)")
+            execSQL("INSERT INTO WatchEvent (id, itemId, at, type) VALUES ('event-1', 's1', 99, 'EPISODE_WATCHED')")
+            close()
+        }
+    }
+
+    /** Every row of [sql] as a list of column values (strings, longs or nulls). */
+    private fun SupportSQLiteDatabase.rows(sql: String): List<List<Any?>> = query(sql).use { cursor ->
+        buildList {
+            while (cursor.moveToNext()) {
+                add(
+                    (0 until cursor.columnCount).map { i ->
+                        when {
+                            cursor.isNull(i) -> null
+                            cursor.getType(i) == Cursor.FIELD_TYPE_INTEGER -> cursor.getLong(i)
+                            else -> cursor.getString(i)
+                        }
+                    },
+                )
+            }
         }
     }
 
@@ -78,7 +98,52 @@ class MigrationTest {
     }
 
     @Test
-    fun migrate1To2_roomReadsMigratedItem() = runTest {
+    fun migrate2To3_movesProgressOfEveryRow() {
+        createV2WithData()
+
+        val db = helper.runMigrationsAndValidate(dbName, 3, true, MIGRATION_2_3)
+
+        assertEquals(
+            listOf(
+                listOf("s1", 3L, 7L, "24:10"),
+                listOf("s2", null, null, null),
+                listOf("s3", 1L, 2L, null),
+            ),
+            db.rows("SELECT itemId, season, episode, timestamp FROM SeriesProgress ORDER BY itemId"),
+        )
+        assertEquals(
+            listOf(listOf("m1", "1:02:03"), listOf("m2", null)),
+            db.rows("SELECT itemId, timestamp FROM MovieProgress ORDER BY itemId"),
+        )
+        assertEquals(emptyList<List<Any?>>(), db.rows("SELECT * FROM MangaProgress"))
+        assertEquals(
+            listOf(
+                listOf("m1", "Dune", 693134L, "MOVIE", "WATCHING", 40L, 0L, "Max", null, null),
+                listOf("m2", "Heat", null, "MOVIE", "FINISHED", 50L, 0L, null, 4L, null),
+                listOf("s1", "Severance", 95396L, "SERIES", "WATCHING", 10L, 0L, "Apple TV", 5L, "great"),
+                listOf("s2", "Shogun", null, "SERIES", "PLANNED", 20L, 0L, null, null, null),
+                listOf("s3", "Lost", 4607L, "SERIES", "FINISHED", 30L, 1L, "Netflix", 2L, "meh"),
+            ),
+            db.rows("SELECT id, title, tmdbId, kind, status, updatedAt, deleted, platform, rating, notes FROM WatchItem ORDER BY id"),
+        )
+        val itemColumns = db.rows("PRAGMA table_info(WatchItem)").map { it[1] }
+        assertTrue(itemColumns.none { it in listOf("season", "episode", "timestamp") })
+    }
+
+    @Test
+    fun migrate2To3_keepsEvents() {
+        createV2WithData()
+
+        val db = helper.runMigrationsAndValidate(dbName, 3, true, MIGRATION_2_3)
+
+        assertEquals(
+            listOf(listOf("event-1", "s1", 99L, "EPISODE_WATCHED")),
+            db.rows("SELECT id, itemId, at, type FROM WatchEvent"),
+        )
+    }
+
+    @Test
+    fun migrate1To3_repositoryReadsMigratedItem() = runTest {
         createV1WithData()
         helper.runMigrationsAndValidate(dbName, 2, true).close()
 
@@ -86,9 +151,19 @@ class MigrationTest {
             InstrumentationRegistry.getInstrumentation().targetContext,
             AppDatabase::class.java,
             dbName,
-        ).build()
+        ).addMigrations(MIGRATION_2_3).build()
         try {
-            assertEquals(expected, room.watchItemDao().getActive("item-1"))
+            assertEquals(
+                WatchItem(
+                    id = "item-1",
+                    title = "Severance",
+                    tmdbId = 95396,
+                    status = Status.WATCHING,
+                    progress = SeriesProgress(3, 7, "24:10"),
+                    updatedAt = 1234L,
+                ),
+                LocalWatchRepository(room).getItem("item-1"),
+            )
         } finally {
             room.close()
         }

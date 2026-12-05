@@ -1,16 +1,14 @@
 package com.animarkode.lida.feature.edit
 
-import com.animarkode.lida.data.model.Kind
-import com.animarkode.lida.data.model.Status
+import com.animarkode.lida.data.model.enums.Status
+import com.animarkode.lida.feature.edit.progress.ProgressDraft
+import com.animarkode.lida.feature.edit.progress.SeriesDraft
 
 data class EditUiState(
     val isNew: Boolean = true,
     val title: String = "",
-    val kind: Kind = Kind.SERIES,
     val status: Status = Status.WATCHING,
-    val season: Int? = null,
-    val episode: Int? = null,
-    val timestampSeconds: Int? = null,
+    val draft: ProgressDraft = SeriesDraft(season = null, episode = null, timestampSeconds = null),
     val platform: String = "",
     val rating: Int? = null,
     val notes: String = "",
