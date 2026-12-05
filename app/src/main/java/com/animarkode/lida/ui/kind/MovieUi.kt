@@ -15,11 +15,13 @@ import com.animarkode.lida.ui.components.StopValue
 internal object MovieUi : KindUi {
     override val label = R.string.kind_movie
     override val tabLabel = R.string.tab_movies
+    override val positionIcon = R.drawable.ic_schedule
 
     @Composable
     override fun summary(progress: Progress): String? = timestamp(progress)
 
-    override fun timestamp(progress: Progress): String? = (progress as? MovieProgress)?.timestamp
+    @Composable
+    override fun position(progress: Progress): String? = timestamp(progress)
 
     @Composable
     override fun advanceLabel(progress: Progress): String? = null
@@ -34,4 +36,6 @@ internal object MovieUi : KindUi {
             )
         }
     }
+
+    private fun timestamp(progress: Progress): String? = (progress as? MovieProgress)?.timestamp
 }

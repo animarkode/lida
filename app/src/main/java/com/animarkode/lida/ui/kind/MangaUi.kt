@@ -18,18 +18,17 @@ internal object MangaUi : KindUi {
 
     /** "Vol. 2 · Ch. 15 · p. 12", leaving out unset parts; null when nothing is set. */
     @Composable
-    override fun summary(progress: Progress): String? {
-        val manga = manga(progress)
-        return listOfNotNull(
-            manga.volume?.let { stringResource(R.string.volume_short, it) },
-            manga.chapter?.let { stringResource(R.string.chapter_short, it) },
-            manga.page?.let { stringResource(R.string.page_short, it) },
-        ).joinToString(SEPARATOR).ifEmpty { null }
-    }
+    override fun summary(progress: Progress): String? =
+        listOfNotNull(volumeAndChapter(progress), position(progress)).joinToString(SEPARATOR).ifEmpty { null }
 
+    /** "Vol. 2 · Ch. 15": short enough for the large counter; the page is the [position]. */
     @Composable
     override fun counter(progress: Progress): String =
-        summary(progress) ?: stringResource(R.string.manga_progress_empty)
+        volumeAndChapter(progress) ?: stringResource(R.string.manga_progress_empty)
+
+    @Composable
+    override fun position(progress: Progress): String? =
+        manga(progress).page?.let { stringResource(R.string.page_short, it) }
 
     @Composable
     override fun advanceLabel(progress: Progress): String {
@@ -50,6 +49,15 @@ internal object MangaUi : KindUi {
             StopValue(stringResource(R.string.field_chapter), manga.chapter?.toString() ?: none, Modifier.weight(1f), accent = true)
             StopValue(stringResource(R.string.field_page), manga.page?.toString() ?: none, Modifier.weight(1f))
         }
+    }
+
+    @Composable
+    private fun volumeAndChapter(progress: Progress): String? {
+        val manga = manga(progress)
+        return listOfNotNull(
+            manga.volume?.let { stringResource(R.string.volume_short, it) },
+            manga.chapter?.let { stringResource(R.string.chapter_short, it) },
+        ).joinToString(SEPARATOR).ifEmpty { null }
     }
 
     private fun manga(progress: Progress) = progress as? MangaProgress ?: MangaProgress()

@@ -96,6 +96,52 @@ class KindUiTest {
     }
 
     @Test
+    fun manga_counter_showsVolumeAndChapterOnly() {
+        val counter = evaluate { Kind.MANGA.ui().counter(MangaProgress(volume = 2, chapter = 15, page = 12)) }
+        val expected = listOf(
+            context.getString(R.string.volume_short, 2),
+            context.getString(R.string.chapter_short, 15),
+        ).joinToString(" · ")
+        assertEquals(expected, counter)
+    }
+
+    @Test
+    fun manga_counter_withOnlyPage_showsNotStarted() {
+        val counter = evaluate { Kind.MANGA.ui().counter(MangaProgress(page = 12)) }
+        assertEquals(context.getString(R.string.manga_progress_empty), counter)
+    }
+
+    @Test
+    fun manga_position_showsPage() {
+        val position = evaluate { Kind.MANGA.ui().position(MangaProgress(volume = 2, chapter = 15, page = 12)) }
+        assertEquals(context.getString(R.string.page_short, 12), position)
+    }
+
+    @Test
+    fun manga_position_withoutPage_isNull() {
+        val position = evaluate { Kind.MANGA.ui().position(MangaProgress(volume = 2, chapter = 15)) }
+        assertNull(position)
+    }
+
+    @Test
+    fun manga_position_hasNoIcon() {
+        assertNull(Kind.MANGA.ui().positionIcon)
+    }
+
+    @Test
+    fun timedKinds_position_isTimestampWithClockIcon() {
+        val positions = evaluate {
+            listOf(
+                Kind.MOVIE.ui().position(MovieProgress(timestamp = "1:12:40")),
+                Kind.SERIES.ui().position(SeriesProgress(season = 1, episode = 2, timestamp = "24:10")),
+            )
+        }
+        assertEquals(listOf("1:12:40", "24:10"), positions)
+        assertEquals(R.drawable.ic_schedule, Kind.MOVIE.ui().positionIcon)
+        assertEquals(R.drawable.ic_schedule, Kind.SERIES.ui().positionIcon)
+    }
+
+    @Test
     fun manga_advanceLabel_namesCurrentChapter() {
         val label = evaluate { Kind.MANGA.ui().advanceLabel(MangaProgress(volume = 2, chapter = 15)) }
         assertEquals(context.getString(R.string.read_chapter, 15), label)

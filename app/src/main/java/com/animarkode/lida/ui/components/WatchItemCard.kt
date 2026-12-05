@@ -1,6 +1,7 @@
 package com.animarkode.lida.ui.components
 
 import android.text.format.DateUtils
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,7 +44,7 @@ fun WatchItemCard(
     modifier: Modifier = Modifier,
 ) {
     val kindUi = item.kind.ui()
-    val timestamp = kindUi.timestamp(item.progress)
+    val position = kindUi.position(item.progress)
     Card(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
@@ -79,7 +80,7 @@ fun WatchItemCard(
                         )
                     }
                 }
-                timestamp?.let { TimecodeChip(it) }
+                position?.let { PositionChip(it, kindUi.positionIcon) }
                 if (item.status == Status.FINISHED && item.rating != null && item.rating in 1..5) {
                     RatingStars(item.rating)
                 }
@@ -101,7 +102,7 @@ fun WatchItemCard(
 }
 
 @Composable
-private fun TimecodeChip(timestamp: String) {
+private fun PositionChip(position: String, @DrawableRes icon: Int?) {
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = androidx.compose.ui.graphics.Color.Transparent,
@@ -112,14 +113,16 @@ private fun TimecodeChip(timestamp: String) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(
-                painterResource(R.drawable.ic_schedule),
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (icon != null) {
+                Icon(
+                    painterResource(icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Text(
-                timestamp,
+                position,
                 style = MaterialTheme.typography.numberSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

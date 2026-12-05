@@ -204,7 +204,7 @@ private fun WhereIStopped(item: WatchItem) {
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            item.kind.ui().DetailsProgress(item.progress)
+            item.kind.ui().DetailsProgress(item.progress, Modifier)
             val date = remember(item.updatedAt) { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(item.updatedAt)) }
             Text(
                 stringResource(R.string.details_last_watched, date),

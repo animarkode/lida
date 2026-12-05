@@ -1,5 +1,6 @@
 package com.animarkode.lida.ui.kind
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -20,14 +21,17 @@ interface KindUi {
     /** Large progress counter for the card and hero; null means no counter. */
     @Composable fun counter(progress: Progress): String? = null
 
-    /** Watch/read position (e.g. a video timestamp) shown as a chip; null means none. */
-    fun timestamp(progress: Progress): String? = null
+    /** Secondary position beside the counter (a video timestamp, a manga page); null means none. */
+    @Composable fun position(progress: Progress): String? = null
+
+    /** Icon drawn before [position] in the card chip; null means the chip shows text only. */
+    @get:DrawableRes val positionIcon: Int? get() = null
 
     /** Text of the quick-progress button; null means the kind has no such button. */
     @Composable fun advanceLabel(progress: Progress): String?
 
     /** The "where I stopped" values on the details screen. */
-    @Composable fun DetailsProgress(progress: Progress, modifier: Modifier = Modifier)
+    @Composable fun DetailsProgress(progress: Progress, modifier: Modifier)
 }
 
 fun Kind.ui(): KindUi = when (this) {

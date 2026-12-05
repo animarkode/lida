@@ -232,7 +232,7 @@ private fun HomePage(
 private fun HeroCard(item: WatchItem, onIncrement: () -> Unit, onOpen: () -> Unit) {
     val kindUi = item.kind.ui()
     val counter = kindUi.counter(item.progress)
-    val timestamp = kindUi.timestamp(item.progress)
+    val position = kindUi.position(item.progress)
     val advanceLabel = kindUi.advanceLabel(item.progress)
     Surface(
         shape = HeroShape,
@@ -257,14 +257,14 @@ private fun HeroCard(item: WatchItem, onIncrement: () -> Unit, onOpen: () -> Uni
                     Text(it, style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            if (counter != null || timestamp != null) {
+            if (counter != null || position != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
                     counter?.let {
                         key(item.id) {
                             AnimatedCounterText(it, style = MaterialTheme.typography.numberLarge)
                         }
                     }
-                    timestamp?.let { Text(it, style = MaterialTheme.typography.numberMedium) }
+                    position?.let { Text(it, style = MaterialTheme.typography.numberMedium) }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -15,6 +15,7 @@ import com.animarkode.lida.ui.components.StopValue
 internal object SeriesUi : KindUi {
     override val label = R.string.kind_series
     override val tabLabel = R.string.tab_series
+    override val positionIcon = R.drawable.ic_schedule
 
     @Composable
     override fun summary(progress: Progress): String? {
@@ -30,7 +31,8 @@ internal object SeriesUi : KindUi {
         return stringResource(R.string.season_episode, series.season ?: 1, episode)
     }
 
-    override fun timestamp(progress: Progress): String? = series(progress).timestamp
+    @Composable
+    override fun position(progress: Progress): String? = series(progress).timestamp
 
     @Composable
     override fun advanceLabel(progress: Progress): String {
