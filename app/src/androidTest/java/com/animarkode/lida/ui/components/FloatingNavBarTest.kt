@@ -64,21 +64,21 @@ class FloatingNavBarTest {
     }
 
     @Test
-    fun indicator_stretchesTowardsTheTarget_thenSettlesToTabWidth() {
+    fun indicator_keepsTabWidth_andNeverOvershoots() {
         var current by mutableStateOf("a")
         composeRule.setContent {
             LidaTheme { FloatingNavBar(destinations = destinations, current = current, onNavigate = { current = it }) }
         }
         val tabWidth = tab(R.string.nav_home).width.value
+        val target = tab(R.string.nav_stats).left.value
 
         composeRule.mainClock.autoAdvance = false
         composeRule.onNodeWithContentDescription(str(R.string.nav_stats)).performClick()
-        composeRule.mainClock.advanceTimeBy(80)
-        // The leading edge runs ahead of the trailing one, so mid-move the pill is longer than a tab.
-        assertTrue(indicator().width.value > tabWidth + 8f)
-
-        composeRule.mainClock.autoAdvance = true
-        composeRule.waitForIdle()
-        assertEquals(tabWidth, indicator().width.value, PX)
+        // A calm slide: the pill moves as one piece and never passes the tab it is heading for.
+        repeat(40) {
+            composeRule.mainClock.advanceTimeByFrame()
+            assertEquals(tabWidth, indicator().width.value, PX)
+            assertTrue(indicator().left.value <= target + PX)
+        }
     }
 }

@@ -152,15 +152,15 @@ fun AppNavHost(undoViewModel: UndoViewModel = viewModel(factory = UndoViewModel.
     }
 
     val motion = LidaMotion
-    // Tabs move only spatially, never fade: the new screen slides in over the old one, which drifts a quarter
-    // width the other way underneath (parallax). Both ride the same spring, so the pair moves as one surface.
+    // A calm, short shift and no fade: the new screen settles in from a small offset towards the tab tapped,
+    // the old one steps aside the other way, both on a spring without overshoot.
     val enter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
         val direction = tabDirection(initialState, targetState)
-        slideInHorizontally(motion.screenSpatialSpec()) { width -> direction * width }
+        slideInHorizontally(motion.calmSpatialSpec()) { width -> direction * width / 10 }
     }
     val exit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
         val direction = tabDirection(initialState, targetState)
-        slideOutHorizontally(motion.screenSpatialSpec()) { width -> -direction * width / 4 }
+        slideOutHorizontally(motion.calmSpatialSpec()) { width -> -direction * width / 10 }
     }
 
     // A Surface rather than a bare background, so everything drawn here gets onSurface as its content colour.

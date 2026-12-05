@@ -20,10 +20,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,8 +49,8 @@ private val ItemHeight = 48.dp
 private val ItemGap = 4.dp
 
 /**
- * The design's floating pill: icon-only destinations, the current one on a tonal pill. The pill stretches from
- * tab to tab on springs and the chosen icon pops slightly; nothing fades.
+ * The design's floating pill: icon-only destinations, the current one on a tonal pill. The pill glides from
+ * tab to tab without overshoot and the chosen icon grows slightly; nothing fades.
  * Each destination is a selectable tab named by its label.
  */
 @Composable
@@ -65,23 +62,12 @@ fun FloatingNavBar(
 ) {
     val navLabel = stringResource(R.string.nav_main)
     val selectedIndex = destinations.indexOfFirst { it.route == current }
-    // The pill is two edges on springs. The edge in front is stiff and the one behind is soft, so the pill
-    // stretches towards the new tab and then pulls its tail in: a pure shape-and-position move, no fading.
-    var lastIndex by remember { mutableIntStateOf(selectedIndex) }
-    val movingRight = selectedIndex >= lastIndex
-    SideEffect { lastIndex = selectedIndex }
-    val step = ItemWidth + ItemGap
-    val target = step * selectedIndex.coerceAtLeast(0)
+    // The pill glides to the chosen tab as one piece on a critically damped spring: no stretch, no overshoot.
     // Read only in the layout block below, so the move re-lays out the pill without recomposing the bar.
-    val leftEdge = animateDpAsState(
-        targetValue = target,
-        animationSpec = if (movingRight) LidaMotion.trailingEdgeSpec() else LidaMotion.leadingEdgeSpec(),
-        label = "navPillLeft",
-    )
-    val rightEdge = animateDpAsState(
-        targetValue = target + ItemWidth,
-        animationSpec = if (movingRight) LidaMotion.leadingEdgeSpec() else LidaMotion.trailingEdgeSpec(),
-        label = "navPillRight",
+    val pillOffset = animateDpAsState(
+        targetValue = (ItemWidth + ItemGap) * selectedIndex.coerceAtLeast(0),
+        animationSpec = LidaMotion.calmSpatialSpec(),
+        label = "navPillOffset",
     )
     Surface(
         shape = CircleShape,
@@ -95,10 +81,8 @@ fun FloatingNavBar(
                 Box(
                     modifier = Modifier
                         .layout { measurable, _ ->
-                            val left = leftEdge.value.roundToPx()
-                            val width = (rightEdge.value - leftEdge.value).roundToPx().coerceAtLeast(0)
-                            val placeable = measurable.measure(Constraints.fixed(width, ItemHeight.roundToPx()))
-                            layout(width, placeable.height) { placeable.placeRelative(left, 0) }
+                            val placeable = measurable.measure(Constraints.fixed(ItemWidth.roundToPx(), ItemHeight.roundToPx()))
+                            layout(placeable.width, placeable.height) { placeable.placeRelative(pillOffset.value.roundToPx(), 0) }
                         }
                         .testTag(NAV_INDICATOR_TAG)
                         .clip(CircleShape)
@@ -130,7 +114,7 @@ private fun NavItem(destination: NavDestination, selected: Boolean, onClick: () 
             selected -> 1.1f
             else -> 1f
         },
-        animationSpec = LidaMotion.fastSpatialSpec(),
+        animationSpec = LidaMotion.calmSpatialSpec(),
         label = "navIconScale",
     )
     Box(
