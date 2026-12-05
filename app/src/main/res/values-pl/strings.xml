@@ -22,6 +22,10 @@
     <string name="field_title">Tytuł</string>
     <string name="kind_movie">Film</string>
     <string name="kind_series">Serial</string>
+    <string name="kind_manga">Manga</string>
+    <string name="tab_movies">Filmy</string>
+    <string name="tab_series">Seriale</string>
+    <string name="tab_manga">Manga</string>
     <string name="field_season">Sezon</string>
     <string name="field_episode">Odcinek</string>
     <string name="save">Zapisz</string>

@@ -22,6 +22,10 @@
     <string name="field_title">Назва</string>
     <string name="kind_movie">Фільм</string>
     <string name="kind_series">Серіал</string>
+    <string name="kind_manga">Манга</string>
+    <string name="tab_movies">Фільми</string>
+    <string name="tab_series">Серіали</string>
+    <string name="tab_manga">Манга</string>
     <string name="field_season">Сезон</string>
     <string name="field_episode">Епізод</string>
     <string name="save">Зберегти</string>

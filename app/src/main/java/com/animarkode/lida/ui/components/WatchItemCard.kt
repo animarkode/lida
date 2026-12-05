@@ -29,11 +29,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.animarkode.lida.R
-import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchItem
-import com.animarkode.lida.data.model.progress.MovieProgress
-import com.animarkode.lida.data.model.progress.SeriesProgress
+import com.animarkode.lida.ui.kind.ui
 import com.animarkode.lida.ui.theme.numberMedium
 import com.animarkode.lida.ui.theme.numberSmall
 
@@ -44,11 +42,8 @@ fun WatchItemCard(
     onIncrement: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Transitional (Task 4 replaces this with per-kind progress UI).
-    val series = item.progress as? SeriesProgress
-    val season = series?.season
-    val episode = series?.episode
-    val timestamp = series?.timestamp ?: (item.progress as? MovieProgress)?.timestamp
+    val kindUi = item.kind.ui()
+    val timestamp = kindUi.timestamp(item.progress)
     Card(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
@@ -75,14 +70,10 @@ fun WatchItemCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (item.kind == Kind.SERIES) {
+                kindUi.counter(item.progress)?.let { counter ->
                     key(item.id) {
                         AnimatedCounterText(
-                            if (episode != null) {
-                                stringResource(R.string.season_episode, season ?: 1, episode)
-                            } else {
-                                stringResource(R.string.season_episode_empty)
-                            },
+                            counter,
                             style = MaterialTheme.typography.numberMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -93,20 +84,15 @@ fun WatchItemCard(
                     RatingStars(item.rating)
                 }
                 Spacer(Modifier.weight(1f))
-                if (item.kind == Kind.SERIES && item.status == Status.WATCHING) {
+                val advanceLabel = kindUi.advanceLabel(item.progress)
+                if (advanceLabel != null && item.status == Status.WATCHING) {
                     FilledTonalButton(
                         onClick = onIncrement,
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 16.dp),
                     ) {
                         Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp))
-                        Text(
-                            if (episode != null) {
-                                stringResource(R.string.watched_episode, episode)
-                            } else {
-                                stringResource(R.string.start_episode)
-                            },
-                        )
+                        Text(advanceLabel)
                     }
                 }
             }
@@ -144,7 +130,7 @@ private fun TimecodeChip(timestamp: String) {
 /** "Series · Platform · 2 days ago"; a missing platform is omitted. */
 @Composable
 internal fun metaText(item: WatchItem): String {
-    val kind = stringResource(if (item.kind == Kind.SERIES) R.string.kind_series else R.string.kind_movie)
+    val kind = stringResource(item.kind.ui().label)
     val justNow = stringResource(R.string.just_now)
     val whenText = remember(item.updatedAt, justNow) {
         val now = System.currentTimeMillis()

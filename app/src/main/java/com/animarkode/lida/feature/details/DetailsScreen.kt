@@ -39,16 +39,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.animarkode.lida.R
-import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchItem
-import com.animarkode.lida.data.model.progress.MovieProgress
-import com.animarkode.lida.data.model.progress.SeriesProgress
-import com.animarkode.lida.ui.components.AnimatedCounterText
+import com.animarkode.lida.ui.kind.ui
 import com.animarkode.lida.ui.components.RatingStars
 import com.animarkode.lida.ui.theme.HeroShape
 import com.animarkode.lida.ui.theme.LidaShapes
-import com.animarkode.lida.ui.theme.numberLarge
 import java.text.DateFormat
 import java.util.Date
 
@@ -145,7 +141,7 @@ private fun DetailsBody(item: WatchItem, modifier: Modifier = Modifier) {
                 highlighted = true,
                 icon = if (item.status == Status.WATCHING) R.drawable.ic_play else null,
             )
-            MetaChip(stringResource(if (item.kind == Kind.SERIES) R.string.kind_series else R.string.kind_movie))
+            MetaChip(stringResource(item.kind.ui().label))
             item.platform?.takeIf { it.isNotBlank() }?.let { MetaChip(it) }
         }
 
@@ -197,12 +193,6 @@ private fun MetaChip(text: String, highlighted: Boolean = false, @DrawableRes ic
 
 @Composable
 private fun WhereIStopped(item: WatchItem) {
-    // Transitional (Task 4 replaces this with per-kind progress UI).
-    val series = item.progress as? SeriesProgress
-    val season = series?.season
-    val episode = series?.episode
-    val timestamp = series?.timestamp ?: (item.progress as? MovieProgress)?.timestamp
-    val none = stringResource(R.string.value_none)
     Surface(
         shape = HeroShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -214,13 +204,7 @@ private fun WhereIStopped(item: WatchItem) {
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (item.kind == Kind.SERIES) {
-                    StopValue(stringResource(R.string.field_season), season?.toString() ?: none, Modifier.weight(1f), accent = true)
-                    StopValue(stringResource(R.string.field_episode), episode?.toString() ?: none, Modifier.weight(1f), accent = true)
-                }
-                StopValue(stringResource(R.string.field_timestamp), timestamp ?: none, Modifier.weight(1f))
-            }
+            item.kind.ui().DetailsProgress(item.progress)
             val date = remember(item.updatedAt) { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(item.updatedAt)) }
             Text(
                 stringResource(R.string.details_last_watched, date),
@@ -228,19 +212,6 @@ private fun WhereIStopped(item: WatchItem) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-@Composable
-private fun StopValue(label: String, value: String, modifier: Modifier = Modifier, accent: Boolean = false) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        AnimatedCounterText(
-            value,
-            style = MaterialTheme.typography.numberLarge,
-            color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-        )
     }
 }
 
