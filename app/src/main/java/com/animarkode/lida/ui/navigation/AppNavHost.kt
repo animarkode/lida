@@ -5,9 +5,10 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material3.Surface
@@ -101,17 +102,6 @@ private val Destinations = listOf(
     NavDestination(STATS, R.string.nav_stats, R.drawable.ic_stats),
 )
 
-/** MD3 fade-through: the old screen leaves fast, the new one fades in after it. */
-private const val FADE_OUT_MS = 90
-private const val FADE_IN_MS = 210
-
-private const val MENU_ITEM_MS = 300
-private const val MENU_STAGGER_MS = 40
-private const val MENU_EXIT_MS = 150
-
-/** MD3 emphasized easing curves. */
-private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
 /** +1 when moving to a tab on the right of the bar, -1 to the left, 0 otherwise. */
 private fun tabDirection(from: NavBackStackEntry, to: NavBackStackEntry): Int {
@@ -162,17 +152,15 @@ fun AppNavHost(undoViewModel: UndoViewModel = viewModel(factory = UndoViewModel.
     }
 
     val motion = LidaMotion
-    // MD3 fade-through between peer tabs, with a short push in the direction of travel.
+    // Tabs move only spatially, never fade: the new screen slides in over the old one, which drifts a quarter
+    // width the other way underneath (parallax). Both ride the same spring, so the pair moves as one surface.
     val enter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
         val direction = tabDirection(initialState, targetState)
-        fadeIn(tween(FADE_IN_MS, delayMillis = FADE_OUT_MS, easing = EmphasizedDecelerate)) +
-            scaleIn(motion.defaultSpatialSpec(), initialScale = 0.96f) +
-            slideInHorizontally(motion.defaultSpatialSpec()) { width -> direction * width / 12 }
+        slideInHorizontally(motion.screenSpatialSpec()) { width -> direction * width }
     }
     val exit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
         val direction = tabDirection(initialState, targetState)
-        fadeOut(tween(FADE_OUT_MS, easing = EmphasizedAccelerate)) +
-            slideOutHorizontally(motion.fastSpatialSpec()) { width -> -direction * width / 24 }
+        slideOutHorizontally(motion.screenSpatialSpec()) { width -> -direction * width / 4 }
     }
 
     // A Surface rather than a bare background, so everything drawn here gets onSurface as its content colour.
@@ -283,6 +271,9 @@ private fun AddButton(onHome: Boolean, homeKind: Kind, menuOpen: Boolean, onAdd:
     FloatingActionButton(
         onClick = { if (onHome) onAdd(homeKind) else onToggleMenu() },
         shape = RoundedCornerShape(radius),
+        // The design's light action button: primary is the light grey of the dark theme.
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
         modifier = Modifier.testTag(ADD_BUTTON_TAG),
     ) {
         Icon(
@@ -299,17 +290,15 @@ private fun AnimatedVisibilityScope.AddMenu(onPick: (Kind) -> Unit) {
     val kinds = listOf(Kind.SERIES, Kind.MOVIE, Kind.MANGA)
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         kinds.forEachIndexed { index, kind ->
+            // Items grow out of the add button; the farther ones on softer springs, so they arrive one after
+            // another without timed delays. Scale and position only, no fading.
             val fromButton = kinds.lastIndex - index
+            val stiffness = 900f / (1 + fromButton)
             val itemMotion = Modifier.animateEnterExit(
-                enter = fadeIn(tween(MENU_ITEM_MS, delayMillis = fromButton * MENU_STAGGER_MS)) +
-                    slideInVertically(tween(MENU_ITEM_MS, delayMillis = fromButton * MENU_STAGGER_MS, easing = EmphasizedDecelerate)) { it } +
-                    scaleIn(
-                        tween(MENU_ITEM_MS, delayMillis = fromButton * MENU_STAGGER_MS, easing = EmphasizedDecelerate),
-                        initialScale = 0.6f,
-                        transformOrigin = TransformOrigin(1f, 1f),
-                    ),
-                exit = fadeOut(tween(MENU_EXIT_MS)) +
-                    scaleOut(tween(MENU_EXIT_MS, easing = EmphasizedAccelerate), targetScale = 0.8f, transformOrigin = TransformOrigin(1f, 1f)),
+                enter = scaleIn(spring(dampingRatio = 0.7f, stiffness = stiffness), initialScale = 0f, transformOrigin = TransformOrigin(1f, 1f)) +
+                    slideInVertically(spring(dampingRatio = 0.75f, stiffness = stiffness)) { height -> height * (fromButton + 1) },
+                exit = scaleOut(LidaMotion.fastSpatialSpec(), targetScale = 0f, transformOrigin = TransformOrigin(1f, 1f)) +
+                    slideOutVertically(LidaMotion.fastSpatialSpec()) { height -> height * (fromButton + 1) },
             )
             val label = stringResource(kind.ui().label)
             // The extended FAB keeps its text out of the semantics tree, so the item is named explicitly.

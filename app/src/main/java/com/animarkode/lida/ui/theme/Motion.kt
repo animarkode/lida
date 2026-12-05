@@ -16,4 +16,13 @@ object LidaMotion {
     fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = spring(dampingRatio = 1f, stiffness = 3800f)
     fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> = spring(dampingRatio = 1f, stiffness = 1600f)
     fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = spring(dampingRatio = 1f, stiffness = 800f)
+
+    /** The front edge of a moving indicator: quick, with a little overshoot. */
+    fun <T> leadingEdgeSpec(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.7f, stiffness = 700f)
+
+    /** The back edge of a moving indicator: slower, so the indicator stretches and then catches up. */
+    fun <T> trailingEdgeSpec(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.9f, stiffness = 220f)
+
+    /** Whole screens: the standard spatial spring, nearly without overshoot so no edge ever shows a gap. */
+    fun <T> screenSpatialSpec(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.92f, stiffness = 500f)
 }

@@ -4,8 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -140,13 +138,13 @@ private fun StatTile(value: Int, label: String, modifier: Modifier = Modifier) {
         modifier = modifier.semantics(mergeDescendants = true) {},
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            // The number rolls up or down when the period changes.
             AnimatedContent(
                 targetState = value,
                 transitionSpec = {
                     val up = targetState > initialState
-                    (slideInVertically { if (up) it else -it } + fadeIn()) togetherWith
-                        (slideOutVertically { if (up) -it else it } + fadeOut()) using SizeTransform(clip = false)
+                    // A clipped roll, like a counter wheel: the digits move, they never fade.
+                    slideInVertically(LidaMotion.defaultSpatialSpec()) { if (up) it else -it } togetherWith
+                        slideOutVertically(LidaMotion.defaultSpatialSpec()) { if (up) -it else it } using SizeTransform(clip = true)
                 },
                 label = "statValue",
             ) { shown ->
