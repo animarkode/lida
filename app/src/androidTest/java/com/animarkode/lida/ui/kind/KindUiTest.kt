@@ -36,6 +36,24 @@ class KindUiTest {
     }
 
     @Test
+    fun series_summary_withoutEpisode_showsTimestamp() {
+        val summary = evaluate { Kind.SERIES.ui().summary(SeriesProgress(timestamp = "0:12:00")) }
+        assertEquals("0:12:00", summary)
+    }
+
+    @Test
+    fun series_summary_withNothing_isNull() {
+        val summary = evaluate { Kind.SERIES.ui().summary(SeriesProgress()) }
+        assertNull(summary)
+    }
+
+    @Test
+    fun series_counter_withoutEpisode_showsEmptyPlaceholder() {
+        val counter = evaluate { Kind.SERIES.ui().counter(SeriesProgress(timestamp = "0:12:00")) }
+        assertEquals(context.getString(R.string.season_episode_empty), counter)
+    }
+
+    @Test
     fun series_advanceLabel_namesCurrentEpisode() {
         val label = evaluate { Kind.SERIES.ui().advanceLabel(SeriesProgress(season = 3, episode = 7)) }
         assertEquals(context.getString(R.string.watched_episode, 7), label)

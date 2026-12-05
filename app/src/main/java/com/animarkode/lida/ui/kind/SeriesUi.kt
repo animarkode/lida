@@ -17,17 +17,18 @@ internal object SeriesUi : KindUi {
     override val tabLabel = R.string.tab_series
 
     @Composable
-    override fun summary(progress: Progress): String {
-        val episode = series(progress).episode
-        return if (episode != null) {
-            stringResource(R.string.season_episode, series(progress).season ?: 1, episode)
-        } else {
-            stringResource(R.string.season_episode_empty)
-        }
+    override fun summary(progress: Progress): String? {
+        val series = series(progress)
+        val episode = series.episode ?: return series.timestamp
+        return stringResource(R.string.season_episode, series.season ?: 1, episode)
     }
 
     @Composable
-    override fun counter(progress: Progress): String = summary(progress)
+    override fun counter(progress: Progress): String {
+        val series = series(progress)
+        val episode = series.episode ?: return stringResource(R.string.season_episode_empty)
+        return stringResource(R.string.season_episode, series.season ?: 1, episode)
+    }
 
     override fun timestamp(progress: Progress): String? = series(progress).timestamp
 
