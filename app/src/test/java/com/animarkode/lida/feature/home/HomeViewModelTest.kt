@@ -82,7 +82,7 @@ class HomeViewModelTest {
 
         assertNull(vm.uiState.value.hero)
         assertTrue(vm.uiState.value.upNext.isEmpty())
-        assertEquals(MonthStats(0, 0, 0), vm.uiState.value.stats)
+        assertEquals(MonthStats(), vm.uiState.value.stats)
         assertFalse(vm.uiState.value.isLoading)
     }
 
@@ -126,6 +126,19 @@ class HomeViewModelTest {
         vm.subscribe(backgroundScope)
 
         assertEquals(MonthStats(episodes = 2, finished = 1, movies = 1), vm.uiState.value.stats)
+    }
+
+    @Test
+    fun stats_countsChapterReadEvents() = runTest {
+        val manga = item("Berserk", 1, kind = Kind.MANGA)
+        val repo = FakeWatchRepository(listOf(manga))
+        repo.addEvent(WatchEvent(itemId = manga.id, at = millis(2026, 2, 27), type = EventType.CHAPTER_READ))
+        repo.addEvent(WatchEvent(itemId = manga.id, at = millis(2026, 3, 3), type = EventType.CHAPTER_READ))
+        repo.addEvent(WatchEvent(itemId = manga.id, at = millis(2026, 3, 4), type = EventType.CHAPTER_READ))
+        val vm = vm(repo)
+        vm.subscribe(backgroundScope)
+
+        assertEquals(MonthStats(episodes = 0, chapters = 2, finished = 0, movies = 0), vm.uiState.value.stats)
     }
 
     @Test

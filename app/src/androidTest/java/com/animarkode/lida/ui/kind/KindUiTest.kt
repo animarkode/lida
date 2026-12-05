@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.animarkode.lida.R
 import com.animarkode.lida.data.model.enums.Kind
+import com.animarkode.lida.data.model.progress.MangaProgress
 import com.animarkode.lida.data.model.progress.MovieProgress
 import com.animarkode.lida.data.model.progress.SeriesProgress
 import org.junit.Assert.assertEquals
@@ -63,6 +64,47 @@ class KindUiTest {
     fun movie_advanceLabel_isNull() {
         val label = evaluate { Kind.MOVIE.ui().advanceLabel(MovieProgress(timestamp = "1:12:40")) }
         assertNull(label)
+    }
+
+    @Test
+    fun manga_summary_showsVolumeChapterPage() {
+        val summary = evaluate { Kind.MANGA.ui().summary(MangaProgress(volume = 2, chapter = 15, page = 12)) }
+        val expected = listOf(
+            context.getString(R.string.volume_short, 2),
+            context.getString(R.string.chapter_short, 15),
+            context.getString(R.string.page_short, 12),
+        ).joinToString(" · ")
+        assertEquals(expected, summary)
+    }
+
+    @Test
+    fun manga_summary_omitsEmptyParts() {
+        val summary = evaluate { Kind.MANGA.ui().summary(MangaProgress(chapter = 15)) }
+        assertEquals(context.getString(R.string.chapter_short, 15), summary)
+    }
+
+    @Test
+    fun manga_summary_withNothing_isNull() {
+        val summary = evaluate { Kind.MANGA.ui().summary(MangaProgress()) }
+        assertNull(summary)
+    }
+
+    @Test
+    fun manga_counter_withNothing_showsNotStarted() {
+        val counter = evaluate { Kind.MANGA.ui().counter(MangaProgress()) }
+        assertEquals(context.getString(R.string.manga_progress_empty), counter)
+    }
+
+    @Test
+    fun manga_advanceLabel_namesCurrentChapter() {
+        val label = evaluate { Kind.MANGA.ui().advanceLabel(MangaProgress(volume = 2, chapter = 15)) }
+        assertEquals(context.getString(R.string.read_chapter, 15), label)
+    }
+
+    @Test
+    fun manga_advanceLabel_withoutChapter_offersStart() {
+        val label = evaluate { Kind.MANGA.ui().advanceLabel(MangaProgress()) }
+        assertEquals(context.getString(R.string.start_chapter), label)
     }
 
     @Test

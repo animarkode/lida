@@ -13,9 +13,10 @@ import com.animarkode.lida.data.WatchRepository
 import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchItem
-import com.animarkode.lida.data.model.progress.MangaProgress
-import com.animarkode.lida.data.model.progress.MovieProgress
-import com.animarkode.lida.data.model.progress.SeriesProgress
+import com.animarkode.lida.data.model.progress.emptyProgress
+import com.animarkode.lida.feature.edit.progress.ProgressDraft
+import com.animarkode.lida.feature.edit.progress.TimedDraft
+import com.animarkode.lida.feature.edit.progress.toDraft
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,11 +42,8 @@ class EditViewModel(
                 _uiState.update {
                     it.copy(
                         title = item.title,
-                        kind = item.kind,
                         status = item.status,
-                        season = (item.progress as? SeriesProgress)?.season,
-                        episode = (item.progress as? SeriesProgress)?.episode,
-                        timestampSeconds = item.storedTimestamp()?.let(::parseTimestamp),
+                        draft = item.progress.toDraft(),
                         platform = item.platform.orEmpty(),
                         rating = item.rating,
                         notes = item.notes.orEmpty(),
@@ -67,30 +65,34 @@ class EditViewModel(
 
     fun onNotesChange(value: String) = _uiState.update { it.copy(notes = value) }
 
-    fun onKindChange(value: Kind) = _uiState.update { it.copy(kind = value) }
+    /** Switches to an empty draft of [value]; the timecode survives a switch between timed kinds. */
+    fun onKindChange(value: Kind) = _uiState.update { state ->
+        val current = state.draft
+        if (current.kind == value) return@update state
+        val next = value.emptyProgress().toDraft()
+        val carried = if (next is TimedDraft && current is TimedDraft) next.withTime(current.timestampSeconds) else next
+        state.copy(draft = carried)
+    }
+
+    fun onDraftChange(draft: ProgressDraft) = _uiState.update { it.copy(draft = draft) }
 
     fun onStatusChange(value: Status) = _uiState.update { it.copy(status = value) }
 
-    fun onSeasonIncrement() = _uiState.update { it.copy(season = (it.season ?: 0) + 1) }
-
-    fun onSeasonDecrement() = _uiState.update { s -> s.season?.let { s.copy(season = maxOf(1, it - 1)) } ?: s }
-
-    fun onEpisodeIncrement() = _uiState.update { it.copy(episode = (it.episode ?: 0) + 1) }
-
-    fun onEpisodeDecrement() = _uiState.update { s -> s.episode?.let { s.copy(episode = maxOf(1, it - 1)) } ?: s }
-
     /** Adds [deltaSeconds] to the timecode (unset counts as 0), clamped to the valid range. */
-    fun onTimeShift(deltaSeconds: Int) = _uiState.update {
-        val total = ((it.timestampSeconds ?: 0).toLong() + deltaSeconds).coerceIn(0L, MAX_TIMESTAMP_SECONDS.toLong())
-        it.copy(timestampSeconds = total.toInt())
+    fun onTimeShift(deltaSeconds: Int) = updateTime { seconds ->
+        ((seconds ?: 0).toLong() + deltaSeconds).coerceIn(0L, MAX_TIMESTAMP_SECONDS.toLong()).toInt()
     }
 
     /** Typed value for one h/m/s box; see [applyTimeField]. */
-    internal fun onTimeFieldChange(field: TimecodeField, text: String) = _uiState.update {
-        it.copy(timestampSeconds = applyTimeField(it.timestampSeconds, field, text))
-    }
+    internal fun onTimeFieldChange(field: TimecodeField, text: String) = updateTime { applyTimeField(it, field, text) }
 
-    fun onTimeClear() = _uiState.update { it.copy(timestampSeconds = null) }
+    fun onTimeClear() = updateTime { null }
+
+    /** Changes the timecode of a timed draft; drafts without one are left alone. */
+    private fun updateTime(change: (Int?) -> Int?) = _uiState.update { state ->
+        val draft = state.draft as? TimedDraft ?: return@update state
+        state.copy(draft = draft.withTime(change(draft.timestampSeconds)))
+    }
 
     fun save() {
         if (isSaving) return
@@ -101,12 +103,7 @@ class EditViewModel(
             _uiState.update { it.copy(titleError = title.isEmpty(), platformError = platform.isEmpty()) }
             return
         }
-        val timestamp = keepStoredFormat(original?.storedTimestamp(), state.timestampSeconds)
-        val progress = when (state.kind) {
-            Kind.SERIES -> SeriesProgress(season = state.season, episode = state.episode, timestamp = timestamp)
-            Kind.MOVIE -> MovieProgress(timestamp = timestamp)
-            Kind.MANGA -> MangaProgress()
-        }
+        val progress = state.draft.toProgress(stored = original?.progress)
         val base = original ?: WatchItem(title = title, progress = progress, updatedAt = 0)
         val item = base.copy(
             title = title,
@@ -142,15 +139,3 @@ class EditViewModel(
         }
     }
 }
-
-/** Transitional until Task 4: the timecode of a series or movie, null for other kinds. */
-private fun WatchItem.storedTimestamp(): String? = when (val p = progress) {
-    is SeriesProgress -> p.timestamp
-    is MovieProgress -> p.timestamp
-    is MangaProgress -> null
-}
-
-/** Keeps the stored string while the time is unchanged (so "01:05" is not rewritten as "1:05"). */
-private fun keepStoredFormat(stored: String?, seconds: Int?): String? =
-    if (stored != null && seconds != null && parseTimestamp(stored) == seconds) stored
-    else seconds?.let(::formatTimestamp)

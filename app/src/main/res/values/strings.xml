@@ -39,6 +39,21 @@
     <string name="season_increase">Increase season</string>
     <string name="episode_decrease">Decrease episode</string>
     <string name="episode_increase">Increase episode</string>
+    <string name="field_volume">Volume</string>
+    <string name="field_chapter">Chapter</string>
+    <string name="field_page">Page</string>
+    <string name="volume_short">Vol. %1$d</string>
+    <string name="chapter_short">Ch. %1$d</string>
+    <string name="page_short">p. %1$d</string>
+    <string name="manga_progress_empty">Not started</string>
+    <string name="read_chapter">Read ch. %1$d</string>
+    <string name="start_chapter">Start reading</string>
+    <string name="volume_decrease">Decrease volume</string>
+    <string name="volume_increase">Increase volume</string>
+    <string name="chapter_decrease">Decrease chapter</string>
+    <string name="chapter_increase">Increase chapter</string>
+    <string name="page_decrease">Decrease page</string>
+    <string name="page_increase">Increase page</string>
     <string name="value_none">–</string>
     <string name="time_label">Timestamp · optional</string>
     <string name="time_clear">Clear</string>
@@ -81,6 +96,10 @@
     <plurals name="stat_episodes">
         <item quantity="one">Episode</item>
         <item quantity="other">Episodes</item>
+    </plurals>
+    <plurals name="stat_chapters">
+        <item quantity="one">Chapter</item>
+        <item quantity="other">Chapters</item>
     </plurals>
     <plurals name="stat_movies">
         <item quantity="one">Movie</item>

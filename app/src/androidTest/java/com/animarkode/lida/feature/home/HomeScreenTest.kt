@@ -12,6 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.animarkode.lida.R
 import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.data.model.progress.MangaProgress
 import com.animarkode.lida.data.model.progress.MovieProgress
 import com.animarkode.lida.data.model.progress.SeriesProgress
 import com.animarkode.lida.ui.theme.LidaTheme
@@ -104,6 +105,26 @@ class HomeScreenTest {
         composeRule.onNode(hasText("4") and hasText(plural(R.plurals.stat_episodes, 4))).assertIsDisplayed()
         composeRule.onNode(hasText("3") and hasText(plural(R.plurals.stat_movies, 3))).assertIsDisplayed()
         composeRule.onNode(hasText("1") and hasText(plural(R.plurals.stat_finished, 1))).assertIsDisplayed()
+    }
+
+    @Test
+    fun mangaHero_readChapterButton_advances() {
+        val manga = WatchItem(
+            title = "Berserk", progress = MangaProgress(volume = 2, chapter = 15, page = 12), platform = "Paper",
+            updatedAt = System.currentTimeMillis(),
+        )
+        var incremented: String? = null
+        show(HomeUiState(hero = manga, isLoading = false), onIncrement = { incremented = it })
+
+        composeRule.onNodeWithText(str(R.string.read_chapter, 15)).performClick()
+        assertEquals(manga.id, incremented)
+    }
+
+    @Test
+    fun stats_showsChaptersTile() {
+        show(HomeUiState(hero = hero, stats = MonthStats(episodes = 4, chapters = 9, finished = 1, movies = 3), isLoading = false))
+
+        composeRule.onNode(hasText("9") and hasText(plural(R.plurals.stat_chapters, 9))).assertIsDisplayed()
     }
 
     private fun isHeading(text: String) =

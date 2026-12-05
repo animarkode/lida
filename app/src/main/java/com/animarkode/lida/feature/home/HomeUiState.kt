@@ -6,6 +6,8 @@ import com.animarkode.lida.data.model.WatchItem
 data class MonthStats(
     /** Episodes marked watched. */
     val episodes: Int = 0,
+    /** Manga chapters marked read. */
+    val chapters: Int = 0,
     /** Titles (movies and series) finished. */
     val finished: Int = 0,
     /** The part of [finished] that are movies. */

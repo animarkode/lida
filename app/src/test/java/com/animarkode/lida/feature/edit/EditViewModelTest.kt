@@ -4,8 +4,13 @@ import androidx.lifecycle.SavedStateHandle
 import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchItem
+import com.animarkode.lida.data.model.progress.MangaProgress
 import com.animarkode.lida.data.model.progress.MovieProgress
 import com.animarkode.lida.data.model.progress.SeriesProgress
+import com.animarkode.lida.feature.edit.progress.MangaDraft
+import com.animarkode.lida.feature.edit.progress.MovieDraft
+import com.animarkode.lida.feature.edit.progress.SeriesDraft
+import com.animarkode.lida.feature.edit.progress.TimedDraft
 import com.animarkode.lida.testing.FakeWatchRepository
 import com.animarkode.lida.testing.MainDispatcherRule
 import kotlinx.coroutines.flow.first
@@ -28,6 +33,14 @@ class EditViewModelTest {
 
     private fun newVm(repo: FakeWatchRepository) = EditViewModel(SavedStateHandle(), repo)
     private fun editVm(repo: FakeWatchRepository, id: String) = EditViewModel(SavedStateHandle(mapOf("id" to id)), repo)
+
+    /** The timecode of the current draft; only series and movie drafts have one. */
+    private val EditViewModel.time: Int? get() = (uiState.value.draft as TimedDraft).timestampSeconds
+
+    private val berserk = WatchItem(
+        title = "Berserk", progress = MangaProgress(volume = 2, chapter = 15, page = 12),
+        updatedAt = 1, platform = "Paper",
+    )
 
     @Test
     fun save_blankTitle_setsErrorAndDoesNotSave() {
@@ -95,9 +108,7 @@ class EditViewModelTest {
 
         assertFalse(state.isNew)
         assertEquals("Severance", state.title)
-        assertEquals(Kind.SERIES, state.kind)
-        assertEquals(1, state.season)
-        assertEquals(3, state.episode)
+        assertEquals(SeriesDraft(season = 1, episode = 3, timestampSeconds = null), state.draft)
         assertEquals(Status.FINISHED, state.status)
     }
 
@@ -118,18 +129,18 @@ class EditViewModelTest {
     fun onTimeShift_fromNull_startsAtZero() {
         val vm = newVm(FakeWatchRepository())
         vm.onTimeShift(30)
-        assertEquals(30, vm.uiState.value.timestampSeconds)
+        assertEquals(30, vm.time)
         vm.onTimeShift(300)
-        assertEquals(330, vm.uiState.value.timestampSeconds)
+        assertEquals(330, vm.time)
     }
 
     @Test
     fun onTimeShift_clampsAtZeroAndMax() {
         val vm = newVm(FakeWatchRepository())
         vm.onTimeShift(-30)
-        assertEquals(0, vm.uiState.value.timestampSeconds)
+        assertEquals(0, vm.time)
         vm.onTimeShift(Int.MAX_VALUE)
-        assertEquals(MAX_TIMESTAMP_SECONDS, vm.uiState.value.timestampSeconds)
+        assertEquals(MAX_TIMESTAMP_SECONDS, vm.time)
     }
 
     @Test
@@ -137,7 +148,7 @@ class EditViewModelTest {
         val vm = newVm(FakeWatchRepository())
         vm.onTimeShift(60)
         vm.onTimeClear()
-        assertNull(vm.uiState.value.timestampSeconds)
+        assertNull(vm.time)
     }
 
     @Test
@@ -146,7 +157,7 @@ class EditViewModelTest {
         vm.onTimeFieldChange(TimecodeField.HOURS, "1")
         vm.onTimeFieldChange(TimecodeField.MINUTES, "12")
         vm.onTimeFieldChange(TimecodeField.SECONDS, "40")
-        assertEquals(4360, vm.uiState.value.timestampSeconds)
+        assertEquals(4360, vm.time)
     }
 
     @Test
@@ -154,9 +165,9 @@ class EditViewModelTest {
         val vm = newVm(FakeWatchRepository())
         vm.onTimeFieldChange(TimecodeField.MINUTES, "75")
         vm.onTimeFieldChange(TimecodeField.SECONDS, "99")
-        assertEquals(59 * 60 + 59, vm.uiState.value.timestampSeconds)
+        assertEquals(59 * 60 + 59, vm.time)
         vm.onTimeFieldChange(TimecodeField.HOURS, "99")
-        assertEquals(MAX_TIMESTAMP_SECONDS, vm.uiState.value.timestampSeconds)
+        assertEquals(MAX_TIMESTAMP_SECONDS, vm.time)
     }
 
     @Test
@@ -164,9 +175,9 @@ class EditViewModelTest {
         val vm = newVm(FakeWatchRepository())
         vm.onTimeFieldChange(TimecodeField.MINUTES, "12")
         vm.onTimeFieldChange(TimecodeField.MINUTES, "12a")
-        assertEquals(720, vm.uiState.value.timestampSeconds)
+        assertEquals(720, vm.time)
         vm.onTimeFieldChange(TimecodeField.MINUTES, "")
-        assertEquals(0, vm.uiState.value.timestampSeconds)
+        assertEquals(0, vm.time)
     }
 
     @Test
@@ -174,7 +185,7 @@ class EditViewModelTest {
         val stored = severance.copy(progress = SeriesProgress(season = 1, episode = 3, timestamp = "1:12:40"))
         val repo = FakeWatchRepository(listOf(stored))
         val vm = editVm(repo, stored.id)
-        assertEquals(4360, vm.uiState.value.timestampSeconds)
+        assertEquals(4360, vm.time)
         vm.save()
         assertEquals(SeriesProgress(season = 1, episode = 3, timestamp = "1:12:40"), repo.rows.single().progress)
     }
@@ -183,7 +194,7 @@ class EditViewModelTest {
     fun storedInvalidTimestamp_loadsAsNull() {
         val stored = severance.copy(progress = SeriesProgress(season = 1, episode = 3, timestamp = "garbage"))
         val vm = editVm(FakeWatchRepository(listOf(stored)), stored.id)
-        assertNull(vm.uiState.value.timestampSeconds)
+        assertNull(vm.time)
     }
 
     @Test
@@ -203,30 +214,62 @@ class EditViewModelTest {
     }
 
     @Test
-    fun seasonStepper_incrementsFromNullAndStopsAtOne() {
+    fun onDraftChange_replacesTheDraft() {
         val vm = newVm(FakeWatchRepository())
-        vm.onSeasonDecrement()
-        assertNull(vm.uiState.value.season)
-        vm.onSeasonIncrement()
-        assertEquals(1, vm.uiState.value.season)
-        vm.onSeasonIncrement()
-        assertEquals(2, vm.uiState.value.season)
-        vm.onSeasonDecrement()
-        vm.onSeasonDecrement()
-        assertEquals(1, vm.uiState.value.season)
+        vm.onDraftChange(SeriesDraft(season = 2, episode = 5, timestampSeconds = null))
+        assertEquals(SeriesDraft(season = 2, episode = 5, timestampSeconds = null), vm.uiState.value.draft)
     }
 
     @Test
-    fun episodeStepper_incrementsFromNullAndStopsAtOne() {
+    fun newItem_startsWithAnEmptySeriesDraft() {
+        assertEquals(SeriesDraft(null, null, null), newVm(FakeWatchRepository()).uiState.value.draft)
+    }
+
+    @Test
+    fun onKindChange_toMovie_keepsTheTime() {
         val vm = newVm(FakeWatchRepository())
-        vm.onEpisodeDecrement()
-        assertNull(vm.uiState.value.episode)
-        vm.onEpisodeIncrement()
-        vm.onEpisodeIncrement()
-        assertEquals(2, vm.uiState.value.episode)
-        vm.onEpisodeDecrement()
-        vm.onEpisodeDecrement()
-        assertEquals(1, vm.uiState.value.episode)
+        vm.onDraftChange(SeriesDraft(season = 2, episode = 5, timestampSeconds = 90))
+        vm.onKindChange(Kind.MOVIE)
+        assertEquals(MovieDraft(timestampSeconds = 90), vm.uiState.value.draft)
+    }
+
+    @Test
+    fun onKindChange_toTheSameKind_keepsTheDraft() {
+        val vm = newVm(FakeWatchRepository())
+        vm.onDraftChange(SeriesDraft(season = 2, episode = 5, timestampSeconds = 90))
+        vm.onKindChange(Kind.SERIES)
+        assertEquals(SeriesDraft(season = 2, episode = 5, timestampSeconds = 90), vm.uiState.value.draft)
+    }
+
+    @Test
+    fun load_manga_fillsMangaDraft() {
+        val vm = editVm(FakeWatchRepository(listOf(berserk)), berserk.id)
+        assertEquals(MangaDraft(volume = 2, chapter = 15, page = 12), vm.uiState.value.draft)
+    }
+
+    @Test
+    fun save_manga_storesVolumeChapterPage() {
+        val repo = FakeWatchRepository(listOf(berserk))
+        val vm = editVm(repo, berserk.id)
+        vm.onDraftChange(MangaDraft(volume = 3, chapter = 20, page = null))
+        vm.save()
+        assertEquals(MangaProgress(volume = 3, chapter = 20, page = null), repo.rows.single().progress)
+    }
+
+    @Test
+    fun save_untouchedManga_keepsItsProgress() {
+        val repo = FakeWatchRepository(listOf(berserk))
+        editVm(repo, berserk.id).save()
+        assertEquals(MangaProgress(volume = 2, chapter = 15, page = 12), repo.rows.single().progress)
+    }
+
+    @Test
+    fun timeShift_onMangaDraft_doesNothing() {
+        val vm = editVm(FakeWatchRepository(listOf(berserk)), berserk.id)
+        vm.onTimeShift(60)
+        vm.onTimeFieldChange(TimecodeField.MINUTES, "12")
+        vm.onTimeClear()
+        assertEquals(MangaDraft(volume = 2, chapter = 15, page = 12), vm.uiState.value.draft)
     }
 
     @Test
@@ -235,8 +278,7 @@ class EditViewModelTest {
         val vm = newVm(repo)
         vm.onTitleChange("Ted Lasso")
         vm.onPlatformChange("Netflix")
-        vm.onSeasonIncrement()
-        vm.onEpisodeIncrement()
+        vm.onDraftChange(SeriesDraft(season = 1, episode = 1, timestampSeconds = null))
         vm.onTimeShift(1450)
         vm.save()
 

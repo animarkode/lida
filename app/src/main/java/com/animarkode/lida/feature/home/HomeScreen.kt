@@ -284,15 +284,26 @@ private fun UpNextRow(
 
 @Composable
 private fun StatsRow(stats: MonthStats) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        StatTile(
-            stats.episodes,
-            pluralStringResource(R.plurals.stat_episodes, stats.episodes),
-            Modifier.weight(1f),
-            highlighted = true,
-        )
-        StatTile(stats.movies, pluralStringResource(R.plurals.stat_movies, stats.movies), Modifier.weight(1f))
-        StatTile(stats.finished, pluralStringResource(R.plurals.stat_finished, stats.finished), Modifier.weight(1f))
+    // 2×2: progress counts on top, completed titles below.
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            StatTile(
+                stats.episodes,
+                pluralStringResource(R.plurals.stat_episodes, stats.episodes),
+                Modifier.weight(1f),
+                highlighted = true,
+            )
+            StatTile(
+                stats.chapters,
+                pluralStringResource(R.plurals.stat_chapters, stats.chapters),
+                Modifier.weight(1f),
+                highlighted = true,
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            StatTile(stats.movies, pluralStringResource(R.plurals.stat_movies, stats.movies), Modifier.weight(1f))
+            StatTile(stats.finished, pluralStringResource(R.plurals.stat_finished, stats.finished), Modifier.weight(1f))
+        }
     }
 }
 

@@ -61,6 +61,7 @@ class HomeViewModel(
             upNext = watching.drop(1),
             stats = MonthStats(
                 episodes = live.count { it.type == EventType.EPISODE_WATCHED },
+                chapters = live.count { it.type == EventType.CHAPTER_READ },
                 finished = finished.size,
                 movies = finished.count { byId.getValue(it.itemId).kind == Kind.MOVIE },
             ),
