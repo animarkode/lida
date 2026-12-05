@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -23,18 +26,22 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -42,6 +49,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -56,6 +64,10 @@ import com.animarkode.lida.ui.theme.HeroShape
 import com.animarkode.lida.ui.theme.numberLarge
 import com.animarkode.lida.ui.theme.numberMedium
 import com.animarkode.lida.ui.theme.numberSmall
+import kotlinx.coroutines.launch
+
+/** Test tag of the Home pager that holds one page per kind. */
+const val HOME_PAGER_TAG = "home_pager"
 
 @Composable
 fun HomeScreen(
@@ -90,11 +102,10 @@ fun HomeContent(
             onDismiss = { showKindSheet = false },
         )
     }
-    val showFab = !state.isLoading && state.hero != null
     Scaffold(
         modifier = modifier.fillMaxSize(),
         floatingActionButton = {
-            if (showFab) {
+            if (!state.isLoading) {
                 FloatingActionButton(
                     onClick = { showKindSheet = true },
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -106,70 +117,111 @@ fun HomeContent(
         },
     ) { padding ->
         if (state.isLoading) return@Scaffold
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = padding.calculateTopPadding() + 24.dp,
-                bottom = padding.calculateBottomPadding() + 88.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            item(key = "title") {
-                Text(
-                    stringResource(R.string.home_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier
-                        .semantics { heading() }
-                        .padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
+        // Created only once the data is in, so the first page is the loaded initialKind and later
+        // initialKind changes never move the user. rememberPagerState is saveable: the tab survives recreation.
+        val pagerState = rememberPagerState(initialPage = state.initialKind.ordinal) { Kind.entries.size }
+        Column(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+            Text(
+                stringResource(R.string.home_title),
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier
+                    .semantics { heading() }
+                    .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 10.dp),
+            )
+            KindTabRow(pagerState)
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize().testTag(HOME_PAGER_TAG),
+                key = { page -> Kind.entries[page] },
+            ) { page ->
+                val kind = Kind.entries[page]
+                HomePage(
+                    tab = state.tab(kind),
+                    stats = state.stats,
+                    bottomPadding = padding.calculateBottomPadding(),
+                    onIncrement = onIncrement,
+                    onOpen = onOpen,
+                    onAdd = { onAdd(kind) },
                 )
             }
-            item(key = "hero") {
-                val hero = state.hero
-                Box(modifier = Modifier.padding(bottom = 10.dp)) {
-                    if (hero != null) {
-                        HeroCard(hero, onIncrement = { onIncrement(hero.id) }, onOpen = { onOpen(hero.id) })
-                    } else {
-                        EmptyHero(onAdd = { showKindSheet = true })
-                    }
+        }
+    }
+}
+
+@Composable
+private fun KindTabRow(pagerState: PagerState) {
+    val scope = rememberCoroutineScope()
+    PrimaryTabRow(selectedTabIndex = pagerState.currentPage) {
+        Kind.entries.forEachIndexed { index, kind ->
+            Tab(
+                selected = pagerState.currentPage == index,
+                onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
+                text = { Text(stringResource(kind.ui().tabLabel)) },
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** One kind's page: its Continue card and Up next (or the empty hero), then the shared month stats. */
+@Composable
+private fun HomePage(
+    tab: HomeTab,
+    stats: MonthStats,
+    bottomPadding: Dp,
+    onIncrement: (String) -> Unit,
+    onOpen: (String) -> Unit,
+    onAdd: () -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = bottomPadding + 88.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        item(key = "hero") {
+            val hero = tab.hero
+            Box(modifier = Modifier.padding(bottom = 10.dp)) {
+                if (hero != null) {
+                    HeroCard(hero, onIncrement = { onIncrement(hero.id) }, onOpen = { onOpen(hero.id) })
+                } else {
+                    EmptyHero(onAdd = onAdd)
                 }
             }
-            if (state.upNext.isNotEmpty()) {
-                item(key = "up-next-header") {
-                    Text(
-                        stringResource(R.string.home_up_next),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .semantics { heading() }
-                            .padding(start = 4.dp, bottom = 6.dp),
-                    )
-                }
-                itemsIndexed(state.upNext, key = { _, item -> item.id }) { index, item ->
-                    val round = 20.dp
-                    val small = 4.dp
-                    val shape = RoundedCornerShape(
-                        topStart = if (index == 0) round else small,
-                        topEnd = if (index == 0) round else small,
-                        bottomStart = if (index == state.upNext.lastIndex) round else small,
-                        bottomEnd = if (index == state.upNext.lastIndex) round else small,
-                    )
-                    UpNextRow(item, shape, onClick = { onOpen(item.id) }, modifier = Modifier.animateItem())
-                }
-            }
-            item(key = "month-header") {
+        }
+        if (tab.upNext.isNotEmpty()) {
+            item(key = "up-next-header") {
                 Text(
-                    stringResource(R.string.home_this_month),
+                    stringResource(R.string.home_up_next),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .semantics { heading() }
-                        .padding(start = 4.dp, top = 22.dp, bottom = 10.dp),
+                        .padding(start = 4.dp, bottom = 6.dp),
                 )
             }
-            item(key = "stats") { StatsRow(state.stats) }
+            itemsIndexed(tab.upNext, key = { _, item -> item.id }) { index, item ->
+                val round = 20.dp
+                val small = 4.dp
+                val shape = RoundedCornerShape(
+                    topStart = if (index == 0) round else small,
+                    topEnd = if (index == 0) round else small,
+                    bottomStart = if (index == tab.upNext.lastIndex) round else small,
+                    bottomEnd = if (index == tab.upNext.lastIndex) round else small,
+                )
+                UpNextRow(item, shape, onClick = { onOpen(item.id) }, modifier = Modifier.animateItem())
+            }
         }
+        item(key = "month-header") {
+            Text(
+                stringResource(R.string.home_this_month),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .semantics { heading() }
+                    .padding(start = 4.dp, top = 22.dp, bottom = 10.dp),
+            )
+        }
+        item(key = "stats") { StatsRow(stats) }
     }
 }
 

@@ -57,8 +57,8 @@ class HomeViewModel(
         // A title finished, reopened and finished again in the same month still counts once.
         val finished = live.filter { it.type == EventType.FINISHED }.distinctBy { it.itemId }
         return HomeUiState(
-            hero = watching.firstOrNull(),
-            upNext = watching.drop(1),
+            tabs = Kind.entries.associateWith { kind -> homeTab(watching.filter { it.kind == kind }) },
+            initialKind = watching.firstOrNull()?.kind ?: Kind.MOVIE,
             stats = MonthStats(
                 episodes = live.count { it.type == EventType.EPISODE_WATCHED },
                 chapters = live.count { it.type == EventType.CHAPTER_READ },
@@ -68,6 +68,9 @@ class HomeViewModel(
             isLoading = false,
         )
     }
+
+    /** [watching] must already be sorted newest first. */
+    private fun homeTab(watching: List<WatchItem>) = HomeTab(hero = watching.firstOrNull(), upNext = watching.drop(1))
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {

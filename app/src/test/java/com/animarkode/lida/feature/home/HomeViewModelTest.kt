@@ -15,7 +15,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -47,41 +46,89 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun hero_isMostRecentlyUpdatedWatchingItem() = runTest {
+    fun tabs_groupWatchingItemsByKind() = runTest {
         val repo = FakeWatchRepository(
             listOf(
-                item("Old", updatedAt = 1),
-                item("Newest", updatedAt = 3),
-                item("Planned", updatedAt = 9, status = Status.PLANNED),
-                item("Middle", updatedAt = 2),
+                item("Show", 1, kind = Kind.SERIES),
+                item("Dune", 2, kind = Kind.MOVIE),
+                item("Berserk", 3, kind = Kind.MANGA),
+                item("Other show", 4, kind = Kind.SERIES),
+                item("Planned", 9, status = Status.PLANNED, kind = Kind.SERIES),
             ),
         )
         val vm = vm(repo)
         vm.subscribe(backgroundScope)
 
-        assertEquals("Newest", vm.uiState.value.hero?.title)
+        val tabs = vm.uiState.value.tabs
+        assertEquals(listOf("Other show", "Show"), tabs.getValue(Kind.SERIES).titles())
+        assertEquals(listOf("Dune"), tabs.getValue(Kind.MOVIE).titles())
+        assertEquals(listOf("Berserk"), tabs.getValue(Kind.MANGA).titles())
         assertFalse(vm.uiState.value.isLoading)
     }
 
     @Test
-    fun upNext_isOtherWatchingItemsNewestFirst() = runTest {
+    fun tabs_heroIsLatestOfThatKind() = runTest {
         val repo = FakeWatchRepository(
-            listOf(item("A", 1), item("B", 4), item("C", 3), item("Done", 9, status = Status.FINISHED)),
+            listOf(
+                item("Old", 1),
+                item("Newest", 3),
+                item("Newer movie", 5, kind = Kind.MOVIE),
+                item("Planned", 9, status = Status.PLANNED),
+                item("Middle", 2),
+                item("Done", 8, status = Status.FINISHED),
+            ),
         )
         val vm = vm(repo)
         vm.subscribe(backgroundScope)
 
-        assertEquals("B", vm.uiState.value.hero?.title)
-        assertEquals(listOf("C", "A"), vm.uiState.value.upNext.map { it.title })
+        val series = vm.uiState.value.tabs.getValue(Kind.SERIES)
+        assertEquals("Newest", series.hero?.title)
+        assertEquals(listOf("Middle", "Old"), series.upNext.map { it.title })
     }
 
     @Test
-    fun emptyState_hasNoHeroAndZeroStats() = runTest {
+    fun initialKind_isKindOfLatestWatching() = runTest {
+        val repo = FakeWatchRepository(
+            listOf(
+                item("Show", 1, kind = Kind.SERIES),
+                item("Berserk", 3, kind = Kind.MANGA),
+                item("Dune", 2, kind = Kind.MOVIE),
+                item("Finished movie", 9, status = Status.FINISHED, kind = Kind.MOVIE),
+            ),
+        )
+        val vm = vm(repo)
+        vm.subscribe(backgroundScope)
+
+        assertEquals(Kind.MANGA, vm.uiState.value.initialKind)
+    }
+
+    @Test
+    fun initialKind_withNothingWatching_isMovie() = runTest {
+        val vm = vm(FakeWatchRepository(listOf(item("Planned", 1, status = Status.PLANNED, kind = Kind.MANGA))))
+        vm.subscribe(backgroundScope)
+
+        assertEquals(Kind.MOVIE, vm.uiState.value.initialKind)
+    }
+
+    @Test
+    fun tabs_containEveryKind_evenWhenEmpty() = runTest {
+        val vm = vm(FakeWatchRepository(listOf(item("Show", 1, kind = Kind.SERIES))))
+        vm.subscribe(backgroundScope)
+
+        val tabs = vm.uiState.value.tabs
+        assertEquals(Kind.entries.toSet(), tabs.keys)
+        assertEquals(HomeTab(), tabs.getValue(Kind.MOVIE))
+        assertEquals(HomeTab(), tabs.getValue(Kind.MANGA))
+    }
+
+    private fun HomeTab.titles() = listOfNotNull(hero?.title) + upNext.map { it.title }
+
+    @Test
+    fun emptyState_hasEmptyTabsAndZeroStats() = runTest {
         val vm = vm(FakeWatchRepository(listOf(item("Planned", 1, status = Status.PLANNED))))
         vm.subscribe(backgroundScope)
 
-        assertNull(vm.uiState.value.hero)
-        assertTrue(vm.uiState.value.upNext.isEmpty())
+        assertTrue(vm.uiState.value.tabs.values.all { it == HomeTab() })
         assertEquals(MonthStats(), vm.uiState.value.stats)
         assertFalse(vm.uiState.value.isLoading)
     }

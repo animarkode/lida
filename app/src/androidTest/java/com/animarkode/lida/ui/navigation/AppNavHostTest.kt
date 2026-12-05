@@ -1,6 +1,9 @@
 package com.animarkode.lida.ui.navigation
 
 import androidx.activity.BackEventCompat
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -78,13 +81,18 @@ class AppNavHostTest {
         composeRule.onNodeWithText(str(R.string.field_platform)).performScrollTo().performTextInput("Max")
         composeRule.onNodeWithText(str(R.string.save)).performClick()
         waitForHome()
+        // Home keeps the tab it was on (Movies on an empty library), so switch to Series to see the title.
+        composeRule.onNode(hasText(str(R.string.tab_series)) and hasClickAction()).performClick()
         composeRule.onNodeWithText(title).assertIsDisplayed()
     }
 
-    /** Taps Add and picks the kind with the given label in the chooser sheet. */
+    /** Taps the Add FAB and picks the kind with the given label in the chooser sheet. */
     private fun startAdd(kindLabelRes: Int) {
-        composeRule.onNodeWithText(str(R.string.add_title)).performClick()
-        composeRule.onNodeWithText(str(kindLabelRes)).performClick()
+        composeRule.onNodeWithContentDescription(str(R.string.add_title)).performClick()
+        // The Home tabs may carry the same text as a sheet option, so tabs are excluded.
+        composeRule.onNode(
+            hasText(str(kindLabelRes)) and hasClickAction() and !SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
+        ).performClick()
     }
 
     private fun openDetailsFromHome() {
