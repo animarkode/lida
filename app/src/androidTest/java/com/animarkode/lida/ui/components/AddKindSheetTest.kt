@@ -1,6 +1,10 @@
 package com.animarkode.lida.ui.components
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -33,6 +37,16 @@ class AddKindSheetTest {
         composeRule.onNodeWithText(str(R.string.kind_movie)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.kind_series)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.kind_manga)).assertIsDisplayed()
+    }
+
+    @Test
+    fun options_areButtonsForAccessibility() {
+        show()
+
+        listOf(R.string.kind_movie, R.string.kind_series, R.string.kind_manga).forEach { label ->
+            composeRule.onNode(hasText(str(label)) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                .assertIsDisplayed()
+        }
     }
 
     @Test

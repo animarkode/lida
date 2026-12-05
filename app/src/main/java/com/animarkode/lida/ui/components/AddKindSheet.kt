@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.animarkode.lida.R
 import com.animarkode.lida.data.model.enums.Kind
@@ -38,7 +39,7 @@ fun AddKindSheet(
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onPick(kind) }
+                        .clickable(role = Role.Button, onClick = { onPick(kind) })
                         .padding(horizontal = 24.dp, vertical = 16.dp),
                 )
             }

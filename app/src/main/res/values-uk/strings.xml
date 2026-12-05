@@ -7,7 +7,7 @@
     <string name="add_title">Додати назву</string>
     <string name="add_choose_kind">Що додаємо?</string>
     <string name="empty_title">Тут поки порожньо</string>
-    <string name="empty_hint">Додай фільм або серіал, щоб пам\'ятати, де ти зупинився.</string>
+    <string name="empty_hint">Додай фільм, серіал або мангу, щоб пам\'ятати, де ти зупинився.</string>
     <string name="empty_filter_watching">Зараз нічого не дивишся.</string>
     <string name="empty_filter_planned">Нічого не заплановано.</string>
     <string name="empty_filter_finished">Ще нічого не переглянуто.</string>

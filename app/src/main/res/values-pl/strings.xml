@@ -7,7 +7,7 @@
     <string name="add_title">Dodaj tytuł</string>
     <string name="add_choose_kind">Co dodajesz?</string>
     <string name="empty_title">Na razie pusto</string>
-    <string name="empty_hint">Dodaj film lub serial, aby pamiętać, na czym skończył się seans.</string>
+    <string name="empty_hint">Dodaj film, serial lub mangę, aby pamiętać, w którym miejscu przerwano.</string>
     <string name="empty_filter_watching">Obecnie nic nie oglądasz.</string>
     <string name="empty_filter_planned">Nic jeszcze nie zaplanowano.</string>
     <string name="empty_filter_finished">Brak obejrzanych tytułów.</string>
