@@ -18,7 +18,7 @@ class ProgressTest {
 
     @Test
     fun series_advanced_fromEmpty_startsAtSeason1Episode1() {
-        assertEquals(SeriesProgress(1, 1, null), SeriesProgress().advanced()!!.progress)
+        assertEquals(SeriesProgress(1, 1, null), SeriesProgress().advanced().progress)
     }
 
     @Test
@@ -31,12 +31,18 @@ class ProgressTest {
 
     @Test
     fun manga_advanced_fromEmpty_startsAtVolume1Chapter1() {
-        assertEquals(MangaProgress(1, 1, null), MangaProgress().advanced()!!.progress)
+        assertEquals(MangaProgress(1, 1, null), MangaProgress().advanced().progress)
     }
 
     @Test
     fun movie_advanced_isNull() {
         assertNull(MovieProgress("1:00:00").advanced())
+    }
+
+    @Test
+    fun timedKinds_exposeTheirTimestamp() {
+        val timed: List<TimedProgress> = listOf(MovieProgress("1:00:00"), SeriesProgress(timestamp = "24:10"))
+        assertEquals(listOf("1:00:00", "24:10"), timed.map { it.timestamp })
     }
 
     @Test

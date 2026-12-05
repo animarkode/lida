@@ -5,6 +5,7 @@ import com.animarkode.lida.data.model.progress.MangaProgress
 import com.animarkode.lida.data.model.progress.MovieProgress
 import com.animarkode.lida.data.model.progress.Progress
 import com.animarkode.lida.data.model.progress.SeriesProgress
+import com.animarkode.lida.data.model.progress.TimedProgress
 import com.animarkode.lida.feature.edit.formatTimestamp
 import com.animarkode.lida.feature.edit.parseTimestamp
 
@@ -63,11 +64,7 @@ fun Int?.stepUp(): Int = (this ?: 0) + 1
 fun Int?.stepDown(): Int? = this?.let { maxOf(1, it - 1) }
 
 /** The stored timecode text, kept across a series/movie switch; null for kinds without one. */
-private fun Progress?.storedTimestamp(): String? = when (this) {
-    is MovieProgress -> timestamp
-    is SeriesProgress -> timestamp
-    is MangaProgress, null -> null
-}
+private fun Progress?.storedTimestamp(): String? = (this as? TimedProgress)?.timestamp
 
 /** Keeps the stored string while the time is unchanged (so "01:05" is not rewritten as "1:05"). */
 private fun keepStoredFormat(stored: String?, seconds: Int?): String? =
