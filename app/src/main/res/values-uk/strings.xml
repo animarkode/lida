@@ -5,6 +5,7 @@
     <string name="filter_planned">У планах</string>
     <string name="filter_finished">Переглянуто</string>
     <string name="add_title">Додати назву</string>
+    <string name="add_choose_kind">Що додаємо?</string>
     <string name="empty_title">Тут поки порожньо</string>
     <string name="empty_hint">Додай фільм або серіал, щоб пам\'ятати, де ти зупинився.</string>
     <string name="empty_filter_watching">Зараз нічого не дивишся.</string>
@@ -30,7 +31,6 @@
     <string name="field_episode">Епізод</string>
     <string name="save">Зберегти</string>
     <string name="error_title">Вкажи назву</string>
-    <string name="label_type">Тип</string>
     <string name="label_status">Статус</string>
     <string name="status_watching">Дивлюсь</string>
     <string name="status_planned">У планах</string>

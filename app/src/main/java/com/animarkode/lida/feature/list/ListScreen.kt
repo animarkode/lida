@@ -28,6 +28,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -40,13 +43,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.animarkode.lida.R
+import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
+import com.animarkode.lida.ui.components.AddKindSheet
 import com.animarkode.lida.ui.components.WatchItemCard
 import com.animarkode.lida.ui.theme.numberSmall
 
 @Composable
 fun ListScreen(
-    onAdd: () -> Unit,
+    onAdd: (Kind) -> Unit,
     onOpen: (String) -> Unit,
     viewModel: ListViewModel = viewModel(factory = ListViewModel.Factory),
 ) {
@@ -66,12 +71,22 @@ private val FilterOrder = listOf(Status.WATCHING, Status.PLANNED, Status.FINISHE
 @Composable
 fun ListContent(
     state: ListUiState,
-    onAdd: () -> Unit,
+    onAdd: (Kind) -> Unit,
     onOpen: (String) -> Unit,
     onIncrement: (String) -> Unit,
     onFilterChange: (Status) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showKindSheet by rememberSaveable { mutableStateOf(false) }
+    if (showKindSheet) {
+        AddKindSheet(
+            onPick = { kind ->
+                showKindSheet = false
+                onAdd(kind)
+            },
+            onDismiss = { showKindSheet = false },
+        )
+    }
     val showFab = !state.isLoading && !state.isEmptyLibrary
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -85,7 +100,7 @@ fun ListContent(
                 // ExtendedFloatingActionButton clears its content semantics, so expose the label explicitly.
                 val addLabel = stringResource(R.string.add_title)
                 ExtendedFloatingActionButton(
-                    onClick = onAdd,
+                    onClick = { showKindSheet = true },
                     modifier = Modifier.semantics { text = AnnotatedString(addLabel) },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -97,7 +112,7 @@ fun ListContent(
     ) { padding ->
         when {
             state.isLoading -> Unit
-            state.isEmptyLibrary -> EmptyLibrary(onAdd = onAdd, modifier = Modifier.fillMaxSize().padding(padding))
+            state.isEmptyLibrary -> EmptyLibrary(onAdd = { showKindSheet = true }, modifier = Modifier.fillMaxSize().padding(padding))
             else -> Column(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
                 FilterRow(state = state, onFilterChange = onFilterChange)
                 if (state.items.isEmpty()) {

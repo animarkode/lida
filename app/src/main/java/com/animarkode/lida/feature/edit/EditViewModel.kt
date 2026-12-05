@@ -31,7 +31,10 @@ class EditViewModel(
     private var original: WatchItem? = null
     private var isSaving = false
 
-    private val _uiState = MutableStateFlow(EditUiState(isNew = itemId == null))
+    private val newKind: Kind =
+        savedStateHandle.get<String>("kind")?.let { name -> Kind.entries.firstOrNull { it.name == name } } ?: Kind.SERIES
+
+    private val _uiState = MutableStateFlow(EditUiState(isNew = itemId == null, draft = newKind.emptyProgress().toDraft()))
     val uiState: StateFlow<EditUiState> = _uiState.asStateFlow()
 
     init {
@@ -64,15 +67,6 @@ class EditViewModel(
     }
 
     fun onNotesChange(value: String) = _uiState.update { it.copy(notes = value) }
-
-    /** Switches to an empty draft of [value]; the timecode survives a switch between timed kinds. */
-    fun onKindChange(value: Kind) = _uiState.update { state ->
-        val current = state.draft
-        if (current.kind == value) return@update state
-        val next = value.emptyProgress().toDraft()
-        val carried = if (next is TimedDraft && current is TimedDraft) next.withTime(current.timestampSeconds) else next
-        state.copy(draft = carried)
-    }
 
     fun onDraftChange(draft: ProgressDraft) = _uiState.update { it.copy(draft = draft) }
 

@@ -5,6 +5,7 @@
     <string name="filter_planned">Planowane</string>
     <string name="filter_finished">Obejrzane</string>
     <string name="add_title">Dodaj tytuł</string>
+    <string name="add_choose_kind">Co dodajesz?</string>
     <string name="empty_title">Na razie pusto</string>
     <string name="empty_hint">Dodaj film lub serial, aby pamiętać, na czym skończył się seans.</string>
     <string name="empty_filter_watching">Obecnie nic nie oglądasz.</string>
@@ -30,7 +31,6 @@
     <string name="field_episode">Odcinek</string>
     <string name="save">Zapisz</string>
     <string name="error_title">Podaj tytuł</string>
-    <string name="label_type">Typ</string>
     <string name="label_status">Status</string>
     <string name="status_watching">Oglądam</string>
     <string name="status_planned">Planowane</string>

@@ -72,7 +72,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.animarkode.lida.R
-import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.feature.edit.progress.EditProgressSection
 import com.animarkode.lida.feature.edit.progress.ProgressDraft
@@ -91,7 +90,6 @@ fun EditScreen(
     EditContent(
         state = state,
         onTitleChange = viewModel::onTitleChange,
-        onKindChange = viewModel::onKindChange,
         onStatusChange = viewModel::onStatusChange,
         onPlatformChange = viewModel::onPlatformChange,
         onRatingChange = viewModel::onRatingChange,
@@ -106,7 +104,6 @@ fun EditScreen(
     )
 }
 
-private val KIND_OPTIONS = listOf(Kind.MOVIE to R.string.kind_movie, Kind.SERIES to R.string.kind_series)
 private val STATUS_OPTIONS = listOf(
     Status.WATCHING to R.string.status_watching,
     Status.PLANNED to R.string.status_planned,
@@ -124,7 +121,6 @@ private val SHIFT_OPTIONS = listOf(
 internal fun EditContent(
     state: EditUiState,
     onTitleChange: (String) -> Unit,
-    onKindChange: (Kind) -> Unit,
     onStatusChange: (Status) -> Unit,
     onPlatformChange: (String) -> Unit,
     onRatingChange: (Int) -> Unit,
@@ -170,7 +166,6 @@ internal fun EditContent(
                 singleLine = true,
                 capitalization = KeyboardCapitalization.Words,
             )
-            SegmentGroup(R.string.label_type, KIND_OPTIONS, state.draft.kind, onKindChange)
             SegmentGroup(R.string.label_status, STATUS_OPTIONS, state.status, onStatusChange)
             EditProgressSection(state.draft, onDraftChange, onTimeShift, onTimeFieldChange, onTimeClear)
             FormField(

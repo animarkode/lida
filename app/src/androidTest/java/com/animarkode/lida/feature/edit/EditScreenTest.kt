@@ -68,7 +68,6 @@ class EditScreenTest {
             EditContent(
                 state = state,
                 onTitleChange = {},
-                onKindChange = {},
                 onStatusChange = onStatusChange,
                 onPlatformChange = onPlatformChange,
                 onRatingChange = onRatingChange,
@@ -108,6 +107,14 @@ class EditScreenTest {
             ),
             drafts,
         )
+    }
+
+    @Test
+    fun typeSegment_isGone() {
+        show()
+
+        composeRule.onNodeWithText(str(R.string.kind_movie)).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.kind_series)).assertDoesNotExist()
     }
 
     @Test
@@ -389,7 +396,6 @@ class EditScreenTest {
                 EditContent(
                     state = state,
                     onTitleChange = {},
-                    onKindChange = {},
                     onStatusChange = {},
                     onPlatformChange = {},
                     onRatingChange = {},

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.animarkode.lida.R
+import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.WatchItem
 import com.animarkode.lida.data.model.progress.MangaProgress
 import com.animarkode.lida.data.model.progress.MovieProgress
@@ -34,7 +35,7 @@ class HomeScreenTest {
         state: HomeUiState,
         onIncrement: (String) -> Unit = {},
         onOpen: (String) -> Unit = {},
-        onAdd: () -> Unit = {},
+        onAdd: (Kind) -> Unit = {},
     ) = composeRule.setContent {
         LidaTheme {
             HomeContent(state = state, onIncrement = onIncrement, onOpen = onOpen, onAdd = onAdd)
@@ -158,20 +159,22 @@ class HomeScreenTest {
 
     @Test
     fun emptyState_showsMessage_andAddCallsBack() {
-        var added = 0
-        show(HomeUiState(isLoading = false), onAdd = { added++ })
+        val added = mutableListOf<Kind>()
+        show(HomeUiState(isLoading = false), onAdd = { added += it })
 
         composeRule.onNodeWithText(str(R.string.home_empty_title)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.add_title)).performClick()
-        assertEquals(1, added)
+        composeRule.onNodeWithText(str(R.string.kind_manga)).performClick()
+        assertEquals(listOf(Kind.MANGA), added)
     }
 
     @Test
     fun fab_addsTitle_whenAnItemIsBeingWatched() {
-        var added = 0
-        show(HomeUiState(hero = hero, isLoading = false), onAdd = { added++ })
+        val added = mutableListOf<Kind>()
+        show(HomeUiState(hero = hero, isLoading = false), onAdd = { added += it })
 
         composeRule.onNodeWithContentDescription(str(R.string.add_title)).performClick()
-        assertEquals(1, added)
+        composeRule.onNodeWithText(str(R.string.kind_manga)).performClick()
+        assertEquals(listOf(Kind.MANGA), added)
     }
 }

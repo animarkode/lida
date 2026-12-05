@@ -5,6 +5,7 @@
     <string name="filter_planned">Planned</string>
     <string name="filter_finished">Finished</string>
     <string name="add_title">Add title</string>
+    <string name="add_choose_kind">What are you adding?</string>
     <string name="empty_title">Nothing here yet</string>
     <string name="empty_hint">Add a movie or series to keep track of where you stopped.</string>
     <string name="empty_filter_watching">Nothing in progress right now.</string>
@@ -30,7 +31,6 @@
     <string name="field_episode">Episode</string>
     <string name="save">Save</string>
     <string name="error_title">Enter a title</string>
-    <string name="label_type">Type</string>
     <string name="label_status">Status</string>
     <string name="status_watching">Watching</string>
     <string name="status_planned">Planned</string>

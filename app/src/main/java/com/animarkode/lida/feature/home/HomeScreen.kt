@@ -28,6 +28,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +48,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.animarkode.lida.R
 import com.animarkode.lida.data.model.WatchItem
 import com.animarkode.lida.ui.kind.ui
+import com.animarkode.lida.data.model.enums.Kind
+import com.animarkode.lida.ui.components.AddKindSheet
 import com.animarkode.lida.ui.components.AnimatedCounterText
 import com.animarkode.lida.ui.components.metaText
 import com.animarkode.lida.ui.theme.HeroShape
@@ -55,7 +60,7 @@ import com.animarkode.lida.ui.theme.numberSmall
 @Composable
 fun HomeScreen(
     onOpen: (String) -> Unit,
-    onAdd: () -> Unit,
+    onAdd: (Kind) -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -72,16 +77,26 @@ fun HomeContent(
     state: HomeUiState,
     onIncrement: (String) -> Unit,
     onOpen: (String) -> Unit,
-    onAdd: () -> Unit,
+    onAdd: (Kind) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showKindSheet by rememberSaveable { mutableStateOf(false) }
+    if (showKindSheet) {
+        AddKindSheet(
+            onPick = { kind ->
+                showKindSheet = false
+                onAdd(kind)
+            },
+            onDismiss = { showKindSheet = false },
+        )
+    }
     val showFab = !state.isLoading && state.hero != null
     Scaffold(
         modifier = modifier.fillMaxSize(),
         floatingActionButton = {
             if (showFab) {
                 FloatingActionButton(
-                    onClick = onAdd,
+                    onClick = { showKindSheet = true },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) {
@@ -116,7 +131,7 @@ fun HomeContent(
                     if (hero != null) {
                         HeroCard(hero, onIncrement = { onIncrement(hero.id) }, onOpen = { onOpen(hero.id) })
                     } else {
-                        EmptyHero(onAdd)
+                        EmptyHero(onAdd = { showKindSheet = true })
                     }
                 }
             }

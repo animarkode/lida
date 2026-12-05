@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.animarkode.lida.R
+import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchItem
 import com.animarkode.lida.data.model.progress.MovieProgress
@@ -31,7 +32,7 @@ class ListScreenTest {
 
     private fun show(
         state: ListUiState,
-        onAdd: () -> Unit = {},
+        onAdd: (Kind) -> Unit = {},
         onIncrement: (String) -> Unit = {},
         onFilterChange: (Status) -> Unit = {},
     ) = composeRule.setContent {
@@ -56,14 +57,15 @@ class ListScreenTest {
 
     @Test
     fun emptyState_showsHint_andAddButtonCallsBack() {
-        var added = 0
-        show(stateOf(), onAdd = { added++ })
+        val added = mutableListOf<Kind>()
+        show(stateOf(), onAdd = { added += it })
 
         composeRule.onNodeWithText(str(R.string.empty_title)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.empty_hint)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.filter_watching)).assertDoesNotExist()
         composeRule.onNodeWithText(str(R.string.add_title)).performClick()
-        assertEquals(1, added)
+        composeRule.onNodeWithText(str(R.string.kind_manga)).performClick()
+        assertEquals(listOf(Kind.MANGA), added)
     }
 
     @Test
@@ -95,12 +97,13 @@ class ListScreenTest {
 
     @Test
     fun fab_callsOnAdd() {
-        var added = 0
+        val added = mutableListOf<Kind>()
         val item = WatchItem(title = "A", progress = MovieProgress(), updatedAt = 1)
-        show(stateOf(item), onAdd = { added++ })
+        show(stateOf(item), onAdd = { added += it })
 
         composeRule.onNodeWithText(str(R.string.add_title)).performClick()
-        assertEquals(1, added)
+        composeRule.onNodeWithText(str(R.string.kind_manga)).performClick()
+        assertEquals(listOf(Kind.MANGA), added)
     }
 
     @Test

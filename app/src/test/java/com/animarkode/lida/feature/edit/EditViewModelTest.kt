@@ -91,17 +91,6 @@ class EditViewModelTest {
     }
 
     @Test
-    fun save_movie_clearsSeasonAndEpisode() {
-        val repo = FakeWatchRepository(listOf(severance))
-        val vm = editVm(repo, severance.id)
-        vm.onKindChange(Kind.MOVIE)
-        vm.save()
-
-        val saved = repo.rows.single()
-        assertEquals(MovieProgress(), saved.progress)
-    }
-
-    @Test
     fun existingId_loadsFields() {
         val vm = editVm(FakeWatchRepository(listOf(severance)), severance.id)
         val state = vm.uiState.value
@@ -225,20 +214,28 @@ class EditViewModelTest {
         assertEquals(SeriesDraft(null, null, null), newVm(FakeWatchRepository()).uiState.value.draft)
     }
 
+    private fun kindVm(kind: String?) =
+        EditViewModel(SavedStateHandle(if (kind == null) emptyMap() else mapOf("kind" to kind)), FakeWatchRepository())
+
     @Test
-    fun onKindChange_toMovie_keepsTheTime() {
-        val vm = newVm(FakeWatchRepository())
-        vm.onDraftChange(SeriesDraft(season = 2, episode = 5, timestampSeconds = 90))
-        vm.onKindChange(Kind.MOVIE)
-        assertEquals(MovieDraft(timestampSeconds = 90), vm.uiState.value.draft)
+    fun newItem_kindFromRoute_setsMangaDraft() {
+        assertEquals(MangaDraft(null, null, null), kindVm("MANGA").uiState.value.draft)
     }
 
     @Test
-    fun onKindChange_toTheSameKind_keepsTheDraft() {
-        val vm = newVm(FakeWatchRepository())
-        vm.onDraftChange(SeriesDraft(season = 2, episode = 5, timestampSeconds = 90))
-        vm.onKindChange(Kind.SERIES)
-        assertEquals(SeriesDraft(season = 2, episode = 5, timestampSeconds = 90), vm.uiState.value.draft)
+    fun newItem_kindFromRoute_setsMovieDraft() {
+        assertEquals(MovieDraft(null), kindVm("MOVIE").uiState.value.draft)
+    }
+
+    @Test
+    fun newItem_unknownKind_fallsBackToSeries() {
+        assertEquals(SeriesDraft(null, null, null), kindVm("COMIC").uiState.value.draft)
+    }
+
+    @Test
+    fun existingItem_keepsItsKind() {
+        val vm = EditViewModel(SavedStateHandle(mapOf("id" to berserk.id, "kind" to "MOVIE")), FakeWatchRepository(listOf(berserk)))
+        assertEquals(MangaDraft(volume = 2, chapter = 15, page = 12), vm.uiState.value.draft)
     }
 
     @Test

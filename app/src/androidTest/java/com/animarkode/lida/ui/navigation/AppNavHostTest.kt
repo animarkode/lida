@@ -73,12 +73,18 @@ class AppNavHostTest {
 
     /** From the empty Home: adds a title through the Edit screen and waits until Home shows again. */
     private fun addTitle(title: String) {
-        composeRule.onNodeWithText(str(R.string.add_title)).performClick()
+        startAdd(R.string.kind_series)
         composeRule.onNodeWithText(str(R.string.field_title)).performTextInput(title)
         composeRule.onNodeWithText(str(R.string.field_platform)).performScrollTo().performTextInput("Max")
         composeRule.onNodeWithText(str(R.string.save)).performClick()
         waitForHome()
         composeRule.onNodeWithText(title).assertIsDisplayed()
+    }
+
+    /** Taps Add and picks the kind with the given label in the chooser sheet. */
+    private fun startAdd(kindLabelRes: Int) {
+        composeRule.onNodeWithText(str(R.string.add_title)).performClick()
+        composeRule.onNodeWithText(str(kindLabelRes)).performClick()
     }
 
     private fun openDetailsFromHome() {
@@ -108,8 +114,16 @@ class AppNavHostTest {
     }
 
     @Test
+    fun addFab_pickManga_opensMangaForm() {
+        startAdd(R.string.kind_manga)
+
+        composeRule.onNodeWithText(str(R.string.edit_title_new)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(str(R.string.volume_increase)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun bottomBar_isHiddenOnEditScreen() {
-        composeRule.onNodeWithText(str(R.string.add_title)).performClick()
+        startAdd(R.string.kind_series)
         composeRule.onNodeWithText(str(R.string.edit_title_new)).assertIsDisplayed()
 
         composeRule.waitUntil(5_000) { composeRule.onAllNodes(hasText(str(R.string.nav_home)) and hasClickAction()).fetchSemanticsNodes().isEmpty() }
@@ -117,7 +131,7 @@ class AppNavHostTest {
 
     @Test
     fun doubleTapBack_onEditScreen_returnsToHome() {
-        composeRule.onNodeWithText(str(R.string.add_title)).performClick()
+        startAdd(R.string.kind_series)
         composeRule.onNodeWithText(str(R.string.edit_title_new)).assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription(str(R.string.back)).performTouchInput {
