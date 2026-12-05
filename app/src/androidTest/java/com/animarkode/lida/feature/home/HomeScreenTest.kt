@@ -268,6 +268,17 @@ class HomeScreenTest {
     }
 
     @Test
+    fun fab_pickKind_selectsThatKindsTab() {
+        show(threeTabs)
+        composeRule.onNode(tab(Kind.MOVIE)).assertIsSelected()
+
+        composeRule.onNodeWithContentDescription(str(R.string.add_title)).performClick()
+        composeRule.onNode(sheetOption(R.string.kind_series)).performClick()
+
+        composeRule.onNode(tab(Kind.SERIES)).assertIsSelected()
+    }
+
+    @Test
     fun homeTabs_laterInitialKindChange_doesNotMoveTheUser() {
         var state by mutableStateOf(threeTabs)
         composeRule.setContent {

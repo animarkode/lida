@@ -93,15 +93,6 @@ fun HomeContent(
     modifier: Modifier = Modifier,
 ) {
     var showKindSheet by rememberSaveable { mutableStateOf(false) }
-    if (showKindSheet) {
-        AddKindSheet(
-            onPick = { kind ->
-                showKindSheet = false
-                onAdd(kind)
-            },
-            onDismiss = { showKindSheet = false },
-        )
-    }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         floatingActionButton = {
@@ -120,6 +111,18 @@ fun HomeContent(
         // Created only once the data is in, so the first page is the loaded initialKind and later
         // initialKind changes never move the user. rememberPagerState is saveable: the tab survives recreation.
         val pagerState = rememberPagerState(initialPage = state.initialKind.ordinal) { Kind.entries.size }
+        val scope = rememberCoroutineScope()
+        if (showKindSheet) {
+            AddKindSheet(
+                onPick = { kind ->
+                    showKindSheet = false
+                    // Back on Home after adding, the user lands on the tab of the kind just added.
+                    scope.launch { pagerState.scrollToPage(kind.ordinal) }
+                    onAdd(kind)
+                },
+                onDismiss = { showKindSheet = false },
+            )
+        }
         Column(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             Text(
                 stringResource(R.string.home_title),
