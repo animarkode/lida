@@ -72,8 +72,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.animarkode.lida.R
-import com.animarkode.lida.data.model.Kind
-import com.animarkode.lida.data.model.Status
+import com.animarkode.lida.data.model.enums.Kind
+import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.ui.components.RatingInput
 import com.animarkode.lida.ui.theme.LidaShapes
 import com.animarkode.lida.ui.theme.numberLarge

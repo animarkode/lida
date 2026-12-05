@@ -1,8 +1,8 @@
 package com.animarkode.lida.testing
 
 import com.animarkode.lida.data.WatchRepository
-import com.animarkode.lida.data.model.EventType
-import com.animarkode.lida.data.model.Status
+import com.animarkode.lida.data.model.enums.EventType
+import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchEvent
 import com.animarkode.lida.data.model.WatchItem
 import kotlinx.coroutines.flow.Flow

@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.animarkode.lida.R
-import com.animarkode.lida.data.model.Status
+import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.ui.components.WatchItemCard
 import com.animarkode.lida.ui.theme.numberSmall
 

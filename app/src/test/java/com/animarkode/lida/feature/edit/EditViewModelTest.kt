@@ -1,8 +1,8 @@
 package com.animarkode.lida.feature.edit
 
 import androidx.lifecycle.SavedStateHandle
-import com.animarkode.lida.data.model.Kind
-import com.animarkode.lida.data.model.Status
+import com.animarkode.lida.data.model.enums.Kind
+import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchItem
 import com.animarkode.lida.testing.FakeWatchRepository
 import com.animarkode.lida.testing.MainDispatcherRule

@@ -29,8 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.animarkode.lida.R
-import com.animarkode.lida.data.model.Kind
-import com.animarkode.lida.data.model.Status
+import com.animarkode.lida.data.model.enums.Kind
+import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchItem
 import com.animarkode.lida.ui.theme.numberMedium
 import com.animarkode.lida.ui.theme.numberSmall

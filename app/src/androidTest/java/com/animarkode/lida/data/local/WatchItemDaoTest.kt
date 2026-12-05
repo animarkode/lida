@@ -3,7 +3,7 @@ package com.animarkode.lida.data.local
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.animarkode.lida.data.model.Kind
+import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.WatchItem
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest

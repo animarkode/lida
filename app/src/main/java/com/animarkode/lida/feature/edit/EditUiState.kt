@@ -1,7 +1,7 @@
 package com.animarkode.lida.feature.edit
 
-import com.animarkode.lida.data.model.Kind
-import com.animarkode.lida.data.model.Status
+import com.animarkode.lida.data.model.enums.Kind
+import com.animarkode.lida.data.model.enums.Status
 
 data class EditUiState(
     val isNew: Boolean = true,

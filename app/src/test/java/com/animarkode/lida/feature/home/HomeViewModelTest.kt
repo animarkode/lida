@@ -1,8 +1,8 @@
 package com.animarkode.lida.feature.home
 
-import com.animarkode.lida.data.model.EventType
-import com.animarkode.lida.data.model.Kind
-import com.animarkode.lida.data.model.Status
+import com.animarkode.lida.data.model.enums.EventType
+import com.animarkode.lida.data.model.enums.Kind
+import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchEvent
 import com.animarkode.lida.data.model.WatchItem
 import com.animarkode.lida.testing.FakeWatchRepository
