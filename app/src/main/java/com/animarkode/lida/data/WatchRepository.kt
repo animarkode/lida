@@ -1,5 +1,6 @@
 package com.animarkode.lida.data
 
+import com.animarkode.lida.data.model.SaveReceipt
 import com.animarkode.lida.data.model.WatchEvent
 import com.animarkode.lida.data.model.WatchItem
 import kotlinx.coroutines.flow.Flow
@@ -17,17 +18,15 @@ interface WatchRepository {
     fun observeEventsSince(from: Long): Flow<List<WatchEvent>>
 
     /**
-     * Inserts or replaces [item], stamping `updatedAt` with the current time. Saving a FINISHED item
-     * whose stored row is missing or not yet FINISHED also records a FINISHED event.
+     * Inserts or replaces [item], stamping `updatedAt` with the current time. Moving an existing item's progress
+     * forward records one event per episode or chapter gained; saving a FINISHED item whose stored row is missing
+     * or not yet FINISHED also records a FINISHED event.
      */
-    suspend fun save(item: WatchItem)
+    suspend fun save(item: WatchItem): SaveReceipt
 
-    /**
-     * Moves the item one unit forward (episode, chapter) and records the matching event; no-op for a missing
-     * or deleted item and for a kind without such a step.
-     */
-    suspend fun advanceProgress(id: String)
+    /** Reverts the save behind [receipt]: restores the previous item (a new one is soft-deleted) and drops its events. */
+    suspend fun undo(receipt: SaveReceipt)
 
-    /** Soft delete: marks the item as deleted. */
-    suspend fun delete(id: String)
+    /** Soft delete: marks the item as deleted. Null when it is missing or already deleted. */
+    suspend fun delete(id: String): SaveReceipt?
 }

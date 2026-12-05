@@ -38,7 +38,7 @@ class ProgressStoreTest {
     fun tearDown() = db.close()
 
     private suspend fun insertItem(id: String, kind: Kind) = db.watchItemDao().upsert(
-        WatchItemEntity(id = id, title = id, tmdbId = null, kind = kind, status = Status.WATCHING, updatedAt = 0, deleted = false, platform = null, rating = null, notes = null),
+        WatchItemEntity(id = id, title = id, tmdbId = null, kind = kind, status = Status.WATCHING, updatedAt = 0, deleted = false, platform = null, notes = null),
     )
 
     @Test

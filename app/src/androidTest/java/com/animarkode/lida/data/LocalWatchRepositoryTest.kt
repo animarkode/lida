@@ -11,7 +11,6 @@ import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.WatchItem
 import com.animarkode.lida.data.model.progress.MangaProgress
-import com.animarkode.lida.data.model.progress.MovieProgress
 import com.animarkode.lida.data.model.progress.SeriesProgress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -52,82 +51,6 @@ class LocalWatchRepositoryTest {
     private fun manga(volume: Int? = null, chapter: Int? = null, page: Int? = null) =
         WatchItem(title = "Berserk", progress = MangaProgress(volume, chapter, page), updatedAt = 0)
 
-    private fun movie(timestamp: String? = null) =
-        WatchItem(title = "Dune", progress = MovieProgress(timestamp), updatedAt = 0)
-
-    @Test
-    fun advanceProgress_series_bumpsEpisodeAndWritesEvent() = runTest {
-        val item = series(season = 2, episode = 5)
-        repo.save(item)
-        now = 100
-        repo.advanceProgress(item.id)
-
-        val saved = repo.getItem(item.id)!!
-        assertEquals(SeriesProgress(season = 2, episode = 6), saved.progress)
-        assertEquals(100L, saved.updatedAt)
-        val events = db.watchEventDao().getForItem(item.id)
-        assertEquals(listOf(EventType.EPISODE_WATCHED), events.map { it.type })
-        assertEquals(100L, events[0].at)
-    }
-
-    @Test
-    fun advanceProgress_seriesFromNullStartsAtSeason1Episode1() = runTest {
-        val item = series()
-        repo.save(item)
-        repo.advanceProgress(item.id)
-
-        assertEquals(SeriesProgress(season = 1, episode = 1), repo.getItem(item.id)!!.progress)
-    }
-
-    @Test
-    fun advanceProgress_deletedItem_doesNothing() = runTest {
-        val item = series(season = 1, episode = 1)
-        repo.save(item)
-        repo.delete(item.id)
-        repo.advanceProgress(item.id)
-
-        assertTrue(db.watchEventDao().getForItem(item.id).isEmpty())
-        assertEquals(SeriesProgress(1, 1), db.progressStores().getValue(Kind.SERIES).get(item.id))
-    }
-
-    @Test
-    fun advanceProgress_seriesClearsTimestampOfPreviousEpisode() = runTest {
-        val item = series(season = 1, episode = 5, timestamp = "23:45")
-        repo.save(item)
-        repo.advanceProgress(item.id)
-
-        assertEquals(SeriesProgress(season = 1, episode = 6, timestamp = null), repo.getItem(item.id)!!.progress)
-    }
-
-    @Test
-    fun advanceProgress_manga_bumpsChapterAndWritesChapterReadEvent() = runTest {
-        val item = manga(volume = 2, chapter = 9, page = 14)
-        repo.save(item)
-        now = 50
-        repo.advanceProgress(item.id)
-
-        val saved = repo.getItem(item.id)!!
-        assertEquals(MangaProgress(volume = 2, chapter = 10, page = null), saved.progress)
-        assertEquals(50L, saved.updatedAt)
-        val events = db.watchEventDao().getForItem(item.id)
-        assertEquals(listOf(EventType.CHAPTER_READ), events.map { it.type })
-        assertEquals(50L, events[0].at)
-    }
-
-    @Test
-    fun advanceProgress_movie_doesNothing() = runTest {
-        val item = movie(timestamp = "1:02:03")
-        now = 10
-        repo.save(item)
-        now = 20
-        repo.advanceProgress(item.id)
-
-        val saved = repo.getItem(item.id)!!
-        assertEquals(MovieProgress("1:02:03"), saved.progress)
-        assertEquals(10L, saved.updatedAt)
-        assertTrue(db.watchEventDao().getForItem(item.id).isEmpty())
-    }
-
     @Test
     fun save_manga_roundTripsProgress() = runTest {
         val item = manga(volume = 4, chapter = 33, page = 12)
@@ -143,7 +66,7 @@ class LocalWatchRepositoryTest {
         db.watchItemDao().upsert(
             WatchItemEntity(
                 id = "bare", title = "Bare", tmdbId = null, kind = Kind.SERIES, status = Status.WATCHING,
-                updatedAt = 1, deleted = false, platform = null, rating = null, notes = null,
+                updatedAt = 1, deleted = false, platform = null, notes = null,
             ),
         )
 
@@ -256,12 +179,71 @@ class LocalWatchRepositoryTest {
         now = 100
         repo.save(item)
         now = 200
-        repo.advanceProgress(item.id)
+        repo.save(item.copy(progress = SeriesProgress(1, 2)))
         now = 300
-        repo.advanceProgress(item.id)
+        repo.save(item.copy(progress = SeriesProgress(1, 3)))
 
         assertEquals(listOf(200L, 300L), repo.observeEventsSince(200).first().map { it.at })
         assertEquals(listOf(300L), repo.observeEventsSince(201).first().map { it.at })
+    }
+
+    @Test
+    fun save_progressForward_writesOneEventPerEpisode() = runTest {
+        val item = series(season = 2, episode = 5)
+        now = 10
+        repo.save(item)
+        now = 20
+        val receipt = repo.save(item.copy(progress = SeriesProgress(2, 8)))
+
+        val events = db.watchEventDao().getForItem(item.id)
+        assertEquals(List(3) { EventType.EPISODE_WATCHED }, events.map { it.type })
+        assertTrue(events.all { it.at == 20L })
+        assertEquals(events.map { it.id }.toSet(), receipt.eventIds.toSet())
+    }
+
+    @Test
+    fun save_newItem_writesNoProgressEvents() = runTest {
+        repo.save(series(season = 3, episode = 7))
+        assertTrue(repo.observeEventsSince(0).first().isEmpty())
+    }
+
+    @Test
+    fun undo_ofEdit_restoresPreviousItemAndRemovesItsEvents() = runTest {
+        val item = series(season = 1, episode = 1)
+        now = 10
+        repo.save(item)
+        now = 20
+        val receipt = repo.save(item.copy(progress = SeriesProgress(1, 3), status = Status.FINISHED))
+
+        repo.undo(receipt)
+
+        assertEquals(item.copy(updatedAt = 10), repo.getItem(item.id))
+        assertTrue(db.watchEventDao().getForItem(item.id).isEmpty())
+    }
+
+    @Test
+    fun undo_ofAdd_softDeletesTheItem() = runTest {
+        val receipt = repo.save(series())
+        repo.undo(receipt)
+
+        assertEquals(null, repo.getItem(receipt.itemId))
+        assertTrue(repo.observeItems().first().isEmpty())
+    }
+
+    @Test
+    fun undo_ofDelete_bringsTheItemBack() = runTest {
+        val item = series(season = 2, episode = 4)
+        now = 10
+        repo.save(item)
+        val receipt = repo.delete(item.id)!!
+        repo.undo(receipt)
+
+        assertEquals(item.copy(updatedAt = 10), repo.getItem(item.id))
+    }
+
+    @Test
+    fun delete_missingItem_returnsNull() = runTest {
+        assertEquals(null, repo.delete("missing"))
     }
 
     private companion object {

@@ -28,23 +28,32 @@ fun splitTimestamp(totalSeconds: Int): TimeParts {
     return TimeParts(t / 3600, t / 60 % 60, t % 60)
 }
 
-internal enum class TimecodeField { HOURS, MINUTES, SECONDS }
+/** Longest digit string the timecode field takes: HHMMSS. */
+private const val MAX_TIME_DIGITS = 6
 
-/** Largest value one h/m/s box accepts. */
-internal val TimecodeField.max: Int get() = if (this == TimecodeField.HOURS) 99 else 59
-
-/**
- * New timecode after typing [text] into one h/m/s box: non-digits are ignored (unchanged),
- * blank is 0, and the value is capped at [TimecodeField.max]. Unset counts as 0.
- */
-internal fun applyTimeField(seconds: Int?, field: TimecodeField, text: String): Int? {
-    if (!text.all(Char::isDigit)) return seconds
-    val value = minOf(text.takeLast(2).toIntOrNull() ?: 0, field.max)
-    val p = splitTimestamp(seconds ?: 0)
-    val next = when (field) {
-        TimecodeField.HOURS -> p.copy(hours = value)
-        TimecodeField.MINUTES -> p.copy(minutes = value)
-        TimecodeField.SECONDS -> p.copy(seconds = value)
-    }
-    return next.hours * 3600 + next.minutes * 60 + next.seconds
+/** Typed timecode digits, read from the right as H…MMSS (minutes and seconds capped at 59); null for blank. */
+fun digitsToSeconds(digits: String): Int? {
+    if (digits.isEmpty()) return null
+    val padded = digits.takeLast(MAX_TIME_DIGITS).padStart(MAX_TIME_DIGITS, '0')
+    val hours = padded.substring(0, 2).toInt()
+    val minutes = minOf(padded.substring(2, 4).toInt(), 59)
+    val seconds = minOf(padded.substring(4, 6).toInt(), 59)
+    return hours * 3600 + minutes * 60 + seconds
 }
+
+/** The digits [digitsToSeconds] reads back as [seconds]; blank for none or zero. */
+fun secondsToDigits(seconds: Int?): String {
+    if (seconds == null || seconds <= 0) return ""
+    val (h, m, s) = splitTimestamp(seconds)
+    return (h * 10_000 + m * 100 + s).toString()
+}
+
+/** "11240" → "1:12:40": digits padded to at least H:MM:SS. */
+fun formatDigits(digits: String): String {
+    val padded = digits.padStart(5, '0')
+    return "${padded.dropLast(4)}:${padded.takeLast(4).take(2)}:${padded.takeLast(2)}"
+}
+
+/** Keeps digits only, drops leading zeros; null when the result is longer than a timecode can be. */
+internal fun cleanTimeDigits(text: String): String? =
+    text.filter(Char::isDigit).trimStart('0').takeIf { it.length <= MAX_TIME_DIGITS }

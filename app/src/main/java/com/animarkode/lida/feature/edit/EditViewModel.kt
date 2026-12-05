@@ -10,12 +10,12 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.animarkode.lida.LidaApp
 import com.animarkode.lida.data.WatchRepository
+import com.animarkode.lida.data.model.WatchItem
 import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
-import com.animarkode.lida.data.model.WatchItem
-import com.animarkode.lida.data.model.progress.emptyProgress
 import com.animarkode.lida.feature.edit.progress.ProgressDraft
 import com.animarkode.lida.feature.edit.progress.TimedDraft
+import com.animarkode.lida.feature.edit.progress.startDraft
 import com.animarkode.lida.feature.edit.progress.toDraft
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,18 +23,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/**
+ * State of the add/edit sheet. Arguments: `id` (edit that item) or `kind` (add one of that kind; Series when
+ * missing or unknown). Adding takes a title, platform and notes; editing changes only progress and status.
+ */
 class EditViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: WatchRepository,
 ) : ViewModel() {
     private val itemId: String? = savedStateHandle.get<String>("id")
     private var original: WatchItem? = null
-    private var isSaving = false
+    private var isBusy = false
 
     private val newKind: Kind =
         savedStateHandle.get<String>("kind")?.let { name -> Kind.entries.firstOrNull { it.name == name } } ?: Kind.SERIES
 
-    private val _uiState = MutableStateFlow(EditUiState(isNew = itemId == null, draft = newKind.emptyProgress().toDraft()))
+    private val _uiState = MutableStateFlow(
+        EditUiState(isNew = itemId == null, isLoaded = itemId == null, draft = newKind.startDraft()),
+    )
     val uiState: StateFlow<EditUiState> = _uiState.asStateFlow()
 
     init {
@@ -42,83 +48,80 @@ class EditViewModel(
             viewModelScope.launch {
                 val item = repository.getItem(itemId) ?: return@launch
                 original = item
+                val draft = item.progress.toDraft()
                 _uiState.update {
                     it.copy(
+                        isLoaded = true,
                         title = item.title,
                         status = item.status,
-                        draft = item.progress.toDraft(),
+                        draft = draft,
+                        timeDigits = draft.timeDigits(),
                         platform = item.platform.orEmpty(),
-                        rating = item.rating,
                         notes = item.notes.orEmpty(),
+                        originalDraft = draft,
+                        originalStatus = item.status,
                     )
                 }
             }
         }
     }
 
-    fun onTitleChange(value: String) = _uiState.update { it.copy(title = value, titleError = false) }
+    fun onTitleChange(value: String) = _uiState.update { it.copy(title = value) }
 
-    fun onPlatformChange(value: String) = _uiState.update { it.copy(platform = value, platformError = false) }
-
-    /** Tapping the current rating clears it; values outside 1..5 are ignored. */
-    fun onRatingChange(value: Int) {
-        if (value !in 1..5) return
-        _uiState.update { it.copy(rating = if (it.rating == value) null else value) }
-    }
+    fun onPlatformChange(value: String) = _uiState.update { it.copy(platform = value) }
 
     fun onNotesChange(value: String) = _uiState.update { it.copy(notes = value) }
 
-    fun onDraftChange(draft: ProgressDraft) = _uiState.update { it.copy(draft = draft) }
-
     fun onStatusChange(value: Status) = _uiState.update { it.copy(status = value) }
 
-    /** Adds [deltaSeconds] to the timecode (unset counts as 0), clamped to the valid range. */
-    fun onTimeShift(deltaSeconds: Int) = updateTime { seconds ->
-        ((seconds ?: 0).toLong() + deltaSeconds).coerceIn(0L, MAX_TIMESTAMP_SECONDS.toLong()).toInt()
+    /** A stepper or clear changed the draft; its timecode field follows the draft. */
+    fun onDraftChange(draft: ProgressDraft) = _uiState.update { it.copy(draft = draft, timeDigits = draft.timeDigits()) }
+
+    /** Typed timecode text; see [cleanTimeDigits]. Ignored for drafts without a timecode or when too long. */
+    fun onTimeDigits(text: String) = _uiState.update { state ->
+        val draft = state.draft as? TimedDraft ?: return@update state
+        val digits = cleanTimeDigits(text) ?: return@update state
+        state.copy(draft = draft.withTime(digitsToSeconds(digits)), timeDigits = digits)
     }
 
-    /** Typed value for one h/m/s box; see [applyTimeField]. */
-    internal fun onTimeFieldChange(field: TimecodeField, text: String) = updateTime { applyTimeField(it, field, text) }
-
-    fun onTimeClear() = updateTime { null }
-
-    /** Changes the timecode of a timed draft; drafts without one are left alone. */
-    private fun updateTime(change: (Int?) -> Int?) = _uiState.update { state ->
-        val draft = state.draft as? TimedDraft ?: return@update state
-        state.copy(draft = draft.withTime(change(draft.timestampSeconds)))
+    /** Puts back the stored progress and status of an existing item. */
+    fun onReset() = _uiState.update { state ->
+        val draft = state.originalDraft ?: return@update state
+        state.copy(draft = draft, timeDigits = draft.timeDigits(), status = state.originalStatus ?: state.status)
     }
 
     fun save() {
-        if (isSaving) return
         val state = _uiState.value
-        val title = state.title.trim()
-        val platform = state.platform.trim()
-        if (title.isEmpty() || platform.isEmpty()) {
-            _uiState.update { it.copy(titleError = title.isEmpty(), platformError = platform.isEmpty()) }
-            return
-        }
-        val progress = state.draft.toProgress(stored = original?.progress)
-        val base = original ?: WatchItem(title = title, progress = progress, updatedAt = 0)
-        val item = base.copy(
-            title = title,
-            status = state.status,
-            progress = progress,
-            platform = platform,
-            rating = state.rating,
-            notes = state.notes.trim().ifEmpty { null },
-        )
-        isSaving = true
+        if (isBusy || !state.canSave) return
+        isBusy = true
+        val stored = original
+        val progress = state.draft.toProgress(stored = stored?.progress)
         viewModelScope.launch {
-            repository.save(item)
-            _uiState.update { it.copy(isSaved = true) }
+            val result = if (stored == null) {
+                val title = state.title.trim()
+                val item = WatchItem(
+                    title = title,
+                    status = state.status,
+                    progress = progress,
+                    updatedAt = 0,
+                    platform = state.platform.trim().ifEmpty { null },
+                    notes = state.notes.trim().ifEmpty { null },
+                )
+                EditResult.Added(title, repository.save(item))
+            } else {
+                EditResult.Updated(stored.title, repository.save(stored.copy(status = state.status, progress = progress)))
+            }
+            _uiState.update { it.copy(result = result) }
         }
     }
 
     fun delete() {
-        val id = itemId ?: return
+        val item = original ?: return
+        if (isBusy) return
+        isBusy = true
         viewModelScope.launch {
-            repository.delete(id)
-            _uiState.update { it.copy(isSaved = true) }
+            val receipt = repository.delete(item.id) ?: return@launch
+            _uiState.update { it.copy(result = EditResult.Deleted(item.title, receipt)) }
         }
     }
 
@@ -133,3 +136,5 @@ class EditViewModel(
         }
     }
 }
+
+private fun ProgressDraft.timeDigits(): String = secondsToDigits((this as? TimedDraft)?.timestampSeconds)

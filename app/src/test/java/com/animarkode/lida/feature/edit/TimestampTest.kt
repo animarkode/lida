@@ -78,21 +78,30 @@ class TimestampTest {
     }
 
     @Test
-    fun applyTimeField_setsOnePartAndCaps() {
-        assertEquals(3600, applyTimeField(null, TimecodeField.HOURS, "1"))
-        assertEquals(12 * 60, applyTimeField(null, TimecodeField.MINUTES, "12"))
-        assertEquals(59, applyTimeField(0, TimecodeField.SECONDS, "99"))
-        assertEquals(99 * 3600, applyTimeField(0, TimecodeField.HOURS, "99"))
+    fun digitsToSeconds_readsHoursMinutesSecondsFromTheRight() {
+        assertEquals(4360, digitsToSeconds("11240"))
+        assertEquals(1450, digitsToSeconds("2410"))
+        assertEquals(5, digitsToSeconds("5"))
+        assertNull(digitsToSeconds(""))
     }
 
     @Test
-    fun applyTimeField_keepsOtherPartsAndTreatsBlankAsZero() {
-        assertEquals(1 * 3600 + 40, applyTimeField(4360, TimecodeField.MINUTES, ""))
+    fun digitsToSeconds_capsMinutesAndSecondsAt59() {
+        assertEquals(59 * 60 + 59, digitsToSeconds("9999"))
     }
 
     @Test
-    fun applyTimeField_ignoresNonDigits() {
-        assertEquals(720, applyTimeField(720, TimecodeField.MINUTES, "12a"))
-        assertNull(applyTimeField(null, TimecodeField.MINUTES, "x"))
+    fun secondsToDigits_isTheInverse() {
+        assertEquals("11240", secondsToDigits(4360))
+        assertEquals("2410", secondsToDigits(1450))
+        assertEquals("", secondsToDigits(null))
+        assertEquals("", secondsToDigits(0))
+    }
+
+    @Test
+    fun formatDigits_padsToHMmSs() {
+        assertEquals("1:12:40", formatDigits("11240"))
+        assertEquals("0:24:10", formatDigits("2410"))
+        assertEquals("12:00:00", formatDigits("120000"))
     }
 }

@@ -35,7 +35,7 @@ class WatchItemDaoTest {
 
     private fun item(title: String, updatedAt: Long = 0, deleted: Boolean = false) = WatchItemEntity(
         id = UUID.randomUUID().toString(), title = title, tmdbId = null, kind = Kind.MOVIE, status = Status.WATCHING,
-        updatedAt = updatedAt, deleted = deleted, platform = null, rating = null, notes = null,
+        updatedAt = updatedAt, deleted = deleted, platform = null, notes = null,
     )
 
     @Test
@@ -69,8 +69,8 @@ class WatchItemDaoTest {
     }
 
     @Test
-    fun upsert_roundTripsPlatformRatingAndNotes() = runTest {
-        val rated = item("R").copy(platform = "Netflix", rating = 4, notes = "slow start, great finale")
+    fun upsert_roundTripsPlatformAndNotes() = runTest {
+        val rated = item("R").copy(platform = "Netflix", notes = "slow start, great finale")
         dao.upsert(rated)
         assertEquals(rated, dao.getActive(rated.id))
     }

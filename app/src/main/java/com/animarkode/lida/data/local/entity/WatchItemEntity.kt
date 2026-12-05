@@ -16,7 +16,5 @@ data class WatchItemEntity(
     val updatedAt: Long,
     val deleted: Boolean,
     val platform: String?,
-    /** 1-5, null = unrated. */
-    val rating: Int?,
     val notes: String?,
 )

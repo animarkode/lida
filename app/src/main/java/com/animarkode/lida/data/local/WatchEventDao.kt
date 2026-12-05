@@ -11,6 +11,13 @@ interface WatchEventDao {
     @Insert
     suspend fun insert(event: WatchEvent)
 
+    @Insert
+    suspend fun insertAll(events: List<WatchEvent>)
+
+    /** Only for undoing a save moments after it wrote these events. */
+    @Query("DELETE FROM WatchEvent WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<String>)
+
     @Query("SELECT * FROM WatchEvent WHERE itemId = :itemId ORDER BY at")
     suspend fun getForItem(itemId: String): List<WatchEvent>
 

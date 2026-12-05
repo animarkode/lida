@@ -13,4 +13,8 @@ val LidaShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
-val HeroShape: Shape = RoundedCornerShape(20.dp)
+/** Hero card, grouped lists. */
+val HeroShape: Shape = RoundedCornerShape(24.dp)
+
+/** Small progress chips (S 3, E 7). */
+val SegmentShape: Shape = RoundedCornerShape(8.dp)

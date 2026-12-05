@@ -11,7 +11,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // The bottom navigation bar draws its own background under the system navigation bar.
+        // Content fades out under the floating bar, so the system bar needs no scrim of its own.
         window.isNavigationBarContrastEnforced = false
         setContent {
             LidaTheme {

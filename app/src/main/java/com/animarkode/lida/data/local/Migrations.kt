@@ -41,14 +41,33 @@ private fun copyProgress(db: SupportSQLiteDatabase) {
     db.execSQL("INSERT INTO MovieProgress (itemId, timestamp) SELECT id, timestamp FROM WatchItem WHERE kind = 'MOVIE'")
 }
 
-/** SQLite cannot drop columns portably on API 29, so the table is rebuilt. */
-private fun dropProgressColumnsFromWatchItem(db: SupportSQLiteDatabase) {
+private fun dropProgressColumnsFromWatchItem(db: SupportSQLiteDatabase) = rebuildWatchItem(
+    db,
+    columnDefs = "`platform` TEXT, `rating` INTEGER, `notes` TEXT",
+    columns = "id, title, tmdbId, kind, status, updatedAt, deleted, platform, rating, notes",
+)
+
+/** Drops the `rating` column: the app no longer rates titles. Every row is kept, deleted ones included. */
+val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) = rebuildWatchItem(
+        db,
+        columnDefs = "`platform` TEXT, `notes` TEXT",
+        columns = "id, title, tmdbId, kind, status, updatedAt, deleted, platform, notes",
+    )
+}
+
+/**
+ * SQLite cannot drop columns on API 29, so `WatchItem` is rebuilt with its fixed columns plus [columnDefs],
+ * copying [columns]. The progress tables point at `WatchItem`, so their foreign keys are checked only at commit,
+ * once the rebuilt table holds every id again.
+ */
+private fun rebuildWatchItem(db: SupportSQLiteDatabase, columnDefs: String, columns: String) {
+    db.execSQL("PRAGMA defer_foreign_keys = ON")
     db.execSQL(
         "CREATE TABLE IF NOT EXISTS `WatchItem_new` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `tmdbId` INTEGER, " +
             "`kind` TEXT NOT NULL, `status` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, `deleted` INTEGER NOT NULL, " +
-            "`platform` TEXT, `rating` INTEGER, `notes` TEXT, PRIMARY KEY(`id`))",
+            "$columnDefs, PRIMARY KEY(`id`))",
     )
-    val columns = "id, title, tmdbId, kind, status, updatedAt, deleted, platform, rating, notes"
     db.execSQL("INSERT INTO WatchItem_new ($columns) SELECT $columns FROM WatchItem")
     db.execSQL("DROP TABLE WatchItem")
     db.execSQL("ALTER TABLE WatchItem_new RENAME TO WatchItem")

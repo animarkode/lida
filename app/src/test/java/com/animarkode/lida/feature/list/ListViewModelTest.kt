@@ -37,17 +37,6 @@ class ListViewModelTest {
     }
 
     @Test
-    fun onAdvance_delegatesToRepository() = runTest {
-        val item = WatchItem(title = "Severance", progress = SeriesProgress(season = 1, episode = 1), updatedAt = 1)
-        val vm = ListViewModel(FakeWatchRepository(listOf(item)))
-        vm.subscribe(backgroundScope)
-
-        vm.onAdvance(item.id)
-
-        assertEquals(SeriesProgress(season = 1, episode = 2), vm.uiState.value.items.single().progress)
-    }
-
-    @Test
     fun deletedItems_areNotShown() = runTest {
         val vm = ListViewModel(
             FakeWatchRepository(listOf(WatchItem(title = "Gone", progress = MovieProgress(), updatedAt = 1, deleted = true))),
@@ -92,7 +81,7 @@ class ListViewModelTest {
         vm.onFilterChange(Status.PLANNED)
 
         assertEquals(
-            mapOf(Status.WATCHING to 2, Status.PLANNED to 1, Status.FINISHED to 1),
+            mapOf(Status.WATCHING to 2, Status.PLANNED to 1, Status.FINISHED to 1, Status.STOPPED to 0),
             vm.uiState.value.counts,
         )
     }
@@ -118,11 +107,12 @@ class ListViewModelTest {
     fun filter_survivesRepositoryEmission() = runTest {
         val series = WatchItem(title = "S", progress = SeriesProgress(season = 1, episode = 1), status = Status.WATCHING, updatedAt = 1)
         val finished = WatchItem(title = "D", progress = MovieProgress(), status = Status.FINISHED, updatedAt = 2)
-        val vm = ListViewModel(FakeWatchRepository(listOf(series, finished)))
+        val repo = FakeWatchRepository(listOf(series, finished))
+        val vm = ListViewModel(repo)
         vm.subscribe(backgroundScope)
         vm.onFilterChange(Status.FINISHED)
 
-        vm.onAdvance(series.id)
+        repo.save(series.copy(progress = SeriesProgress(season = 1, episode = 2)))
 
         assertEquals(Status.FINISHED, vm.uiState.value.filter)
         assertEquals(listOf("D"), vm.uiState.value.items.map { it.title })

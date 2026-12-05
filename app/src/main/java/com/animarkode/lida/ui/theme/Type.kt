@@ -28,11 +28,15 @@ val RobotoMono: FontFamily = FontFamily(
 // Roboto is the system font (FontFamily.Default); the M3 defaults already use it.
 val Typography = Typography()
 
-/** Hero card S/E. */
+/** Stats tiles. */
 val Typography.numberLarge: TextStyle
-    get() = TextStyle(fontFamily = RobotoMono, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 36.sp)
+    get() = TextStyle(fontFamily = RobotoMono, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 38.sp)
 
-/** Card S/E and timecodes. */
+/** Hero tiles and sheet steppers. */
+val Typography.numberTile: TextStyle
+    get() = TextStyle(fontFamily = RobotoMono, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 30.sp)
+
+/** Ranking numbers. */
 val Typography.numberMedium: TextStyle
     get() = TextStyle(fontFamily = RobotoMono, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp)
 

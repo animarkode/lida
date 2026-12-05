@@ -14,9 +14,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
-class ListViewModel(private val repository: WatchRepository) : ViewModel() {
+class ListViewModel(repository: WatchRepository) : ViewModel() {
     private val filter = MutableStateFlow(Status.WATCHING)
 
     val uiState: StateFlow<ListUiState> = combine(repository.observeItems(), filter) { all, selected ->
@@ -31,10 +30,6 @@ class ListViewModel(private val repository: WatchRepository) : ViewModel() {
 
     fun onFilterChange(status: Status) {
         filter.value = status
-    }
-
-    fun onAdvance(id: String) {
-        viewModelScope.launch { repository.advanceProgress(id) }
     }
 
     companion object {
