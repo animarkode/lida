@@ -53,6 +53,10 @@ class AppNavHostTest {
     private fun navItem(labelRes: Int): SemanticsNodeInteraction =
         composeRule.onNode(hasContentDescription(str(labelRes)) and hasClickAction())
 
+    /** An item of the add menu, named by its content description. */
+    private fun menuItem(labelRes: Int): SemanticsNodeInteraction =
+        composeRule.onNode(hasContentDescription(str(labelRes)) and hasClickAction())
+
     private fun addButton() = composeRule.onNodeWithTag(ADD_BUTTON_TAG)
 
     private fun waitForText(text: String) = composeRule.waitUntil(5_000) {
@@ -106,7 +110,7 @@ class AppNavHostTest {
         navItem(R.string.nav_library).performClick()
         composeRule.onNodeWithContentDescription(str(R.string.add)).performClick()
 
-        composeRule.onNode(hasText(str(R.string.kind_manga)) and hasClickAction()).performClick()
+        menuItem(R.string.kind_manga).performClick()
 
         composeRule.onNodeWithText(str(R.string.sheet_new_manga)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(str(R.string.volume_increase)).assertIsDisplayed()
@@ -116,11 +120,13 @@ class AppNavHostTest {
     fun addMenu_closesWithItsButton() {
         navItem(R.string.nav_stats).performClick()
         composeRule.onNodeWithContentDescription(str(R.string.add)).performClick()
-        composeRule.onNode(hasText(str(R.string.kind_series)) and hasClickAction()).assertIsDisplayed()
+        menuItem(R.string.kind_series).assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription(str(R.string.add_menu_close)).performClick()
 
-        waitForNoText(str(R.string.kind_series))
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodes(hasContentDescription(str(R.string.kind_series))).fetchSemanticsNodes().isEmpty()
+        }
     }
 
     @Test

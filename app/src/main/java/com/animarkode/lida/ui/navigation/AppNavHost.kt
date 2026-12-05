@@ -49,6 +49,8 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -238,10 +240,13 @@ private fun AddButton(onHome: Boolean, homeKind: Kind, menuOpen: Boolean, onAdd:
 private fun AddMenu(onPick: (Kind) -> Unit) {
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(Kind.SERIES, Kind.MOVIE, Kind.MANGA).forEach { kind ->
+            val label = stringResource(kind.ui().label)
+            // The extended FAB keeps its text out of the semantics tree, so the item is named explicitly.
             ExtendedFloatingActionButton(
                 onClick = { onPick(kind) },
                 icon = { Icon(painterResource(kind.ui().icon), contentDescription = null, modifier = Modifier.size(24.dp)) },
-                text = { Text(stringResource(kind.ui().label)) },
+                text = { Text(label) },
+                modifier = Modifier.semantics { contentDescription = label },
             )
         }
     }

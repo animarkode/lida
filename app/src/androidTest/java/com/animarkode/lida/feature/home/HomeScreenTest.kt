@@ -3,11 +3,11 @@ package com.animarkode.lida.feature.home
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -60,7 +60,9 @@ class HomeScreenTest {
         isLoading = false,
     )
 
-    private fun tab(kind: Kind) = hasText(str(kind.ui().tabLabel)) and hasClickAction()
+    /** A kind chip; the hero card may carry the same text (manga has no platform), so only chips match. */
+    private fun tab(kind: Kind) =
+        hasText(str(kind.ui().tabLabel)) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)
 
     private fun isHeading(text: String) =
         hasText(text) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
