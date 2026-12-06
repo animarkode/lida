@@ -81,4 +81,19 @@ class FloatingNavBarTest {
             assertTrue(indicator().left.value <= target + PX)
         }
     }
+
+    @Test
+    fun indicator_reachesTheTappedTab_within200ms() {
+        var current by mutableStateOf("a")
+        composeRule.setContent {
+            LidaTheme { FloatingNavBar(destinations = destinations, current = current, onNavigate = { current = it }) }
+        }
+
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNodeWithContentDescription(str(R.string.nav_stats)).performClick()
+        composeRule.mainClock.advanceTimeBy(200)
+
+        // The pill should follow the finger, not trail behind it.
+        assertEquals(tab(R.string.nav_stats).left.value, indicator().left.value, PX)
+    }
 }
