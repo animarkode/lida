@@ -142,8 +142,37 @@ class MigrationTest {
         )
     }
 
+    private fun createV3WithData() {
+        helper.createDatabase(dbName, 3).apply {
+            val columns = "id, title, tmdbId, kind, status, updatedAt, deleted, platform, rating, notes"
+            execSQL("INSERT INTO WatchItem ($columns) VALUES ('s1', 'Severance', 95396, 'SERIES', 'WATCHING', 10, 0, 'Apple TV', 5, 'great')")
+            execSQL("INSERT INTO WatchItem ($columns) VALUES ('s3', 'Lost', NULL, 'SERIES', 'FINISHED', 30, 1, NULL, NULL, NULL)")
+            execSQL("INSERT INTO SeriesProgress (itemId, season, episode, timestamp) VALUES ('s1', 3, 7, '24:10')")
+            execSQL("INSERT INTO WatchEvent (id, itemId, at, type) VALUES ('event-1', 's1', 99, 'EPISODE_WATCHED')")
+            close()
+        }
+    }
+
     @Test
-    fun migrate1To3_repositoryReadsMigratedItem() = runTest {
+    fun migrate3To4_dropsRatingAndKeepsEverythingElse() {
+        createV3WithData()
+
+        val db = helper.runMigrationsAndValidate(dbName, 4, true, MIGRATION_3_4)
+
+        assertEquals(
+            listOf(
+                listOf("s1", "Severance", 95396L, "SERIES", "WATCHING", 10L, 0L, "Apple TV", "great"),
+                listOf("s3", "Lost", null, "SERIES", "FINISHED", 30L, 1L, null, null),
+            ),
+            db.rows("SELECT id, title, tmdbId, kind, status, updatedAt, deleted, platform, notes FROM WatchItem ORDER BY id"),
+        )
+        assertTrue(db.rows("PRAGMA table_info(WatchItem)").none { it[1] == "rating" })
+        assertEquals(listOf(listOf("s1", 3L, 7L, "24:10")), db.rows("SELECT itemId, season, episode, timestamp FROM SeriesProgress"))
+        assertEquals(listOf(listOf("event-1", "s1")), db.rows("SELECT id, itemId FROM WatchEvent"))
+    }
+
+    @Test
+    fun migrate1To4_repositoryReadsMigratedItem() = runTest {
         createV1WithData()
         helper.runMigrationsAndValidate(dbName, 2, true).close()
 
@@ -151,7 +180,7 @@ class MigrationTest {
             InstrumentationRegistry.getInstrumentation().targetContext,
             AppDatabase::class.java,
             dbName,
-        ).addMigrations(MIGRATION_2_3).build()
+        ).addMigrations(MIGRATION_2_3, MIGRATION_3_4).build()
         try {
             assertEquals(
                 WatchItem(

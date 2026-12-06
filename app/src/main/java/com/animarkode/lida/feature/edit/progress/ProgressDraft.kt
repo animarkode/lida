@@ -38,6 +38,18 @@ data class SeriesDraft(val season: Int?, val episode: Int?, override val timesta
 
     override fun withTime(seconds: Int?) = copy(timestampSeconds = seconds)
 
+    /** A new season starts at episode 1 with no timecode. */
+    fun stepSeason(up: Boolean): SeriesDraft {
+        val next = season.step(up)
+        return if (next == season) this else SeriesDraft(season = next, episode = 1, timestampSeconds = null)
+    }
+
+    /** A new episode starts with no timecode. */
+    fun stepEpisode(up: Boolean): SeriesDraft {
+        val next = episode.step(up)
+        return if (next == episode) this else copy(episode = next, timestampSeconds = null)
+    }
+
     override fun toProgress(stored: Progress?) = SeriesProgress(
         season = season,
         episode = episode,
@@ -47,6 +59,16 @@ data class SeriesDraft(val season: Int?, val episode: Int?, override val timesta
 
 data class MangaDraft(val volume: Int?, val chapter: Int?, val page: Int?) : ProgressDraft {
     override val kind: Kind get() = Kind.MANGA
+
+    fun stepVolume(up: Boolean) = copy(volume = volume.step(up))
+
+    /** A new chapter starts at no page. */
+    fun stepChapter(up: Boolean): MangaDraft {
+        val next = chapter.step(up)
+        return if (next == chapter) this else copy(chapter = next, page = null)
+    }
+
+    fun stepPage(up: Boolean) = copy(page = page.step(up))
 
     override fun toProgress(stored: Progress?) = MangaProgress(volume = volume, chapter = chapter, page = page)
 }
@@ -62,6 +84,15 @@ fun Int?.stepUp(): Int = (this ?: 0) + 1
 
 /** Stepper "−": never below 1; unset stays unset. */
 fun Int?.stepDown(): Int? = this?.let { maxOf(1, it - 1) }
+
+private fun Int?.step(up: Boolean): Int? = if (up) stepUp() else stepDown()
+
+/** Where a new item starts: the first episode or chapter, no timecode. */
+fun Kind.startDraft(): ProgressDraft = when (this) {
+    Kind.MOVIE -> MovieDraft(timestampSeconds = null)
+    Kind.SERIES -> SeriesDraft(season = 1, episode = 1, timestampSeconds = null)
+    Kind.MANGA -> MangaDraft(volume = 1, chapter = 1, page = null)
+}
 
 /** The stored timecode text, kept across a series/movie switch; null for kinds without one. */
 private fun Progress?.storedTimestamp(): String? = (this as? TimedProgress)?.timestamp

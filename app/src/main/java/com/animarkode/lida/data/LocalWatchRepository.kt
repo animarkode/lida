@@ -5,6 +5,7 @@ import com.animarkode.lida.data.local.AppDatabase
 import com.animarkode.lida.data.local.entity.WatchItemEntity
 import com.animarkode.lida.data.local.progress.ProgressStore
 import com.animarkode.lida.data.local.progress.progressStores
+import com.animarkode.lida.data.model.SaveReceipt
 import com.animarkode.lida.data.model.WatchEvent
 import com.animarkode.lida.data.model.WatchItem
 import com.animarkode.lida.data.model.enums.EventType
@@ -12,6 +13,7 @@ import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.data.model.enums.Status
 import com.animarkode.lida.data.model.progress.Progress
 import com.animarkode.lida.data.model.progress.emptyProgress
+import com.animarkode.lida.data.model.progress.gainedSince
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.mapLatest
@@ -54,32 +56,48 @@ class LocalWatchRepository(
 
     override fun observeEventsSince(from: Long): Flow<List<WatchEvent>> = events.observeSince(from)
 
-    override suspend fun save(item: WatchItem) = db.withTransaction {
+    override suspend fun save(item: WatchItem): SaveReceipt = db.withTransaction {
         val now = clock()
-        val previous = items.getActive(item.id)
+        val stored = items.getActive(item.id)
+        val previous = stored?.let { getItem(it.id) }
         items.upsert(item.copy(updatedAt = now).toEntity())
         stores.getValue(item.kind).upsert(item.id, item.progress)
-        if (item.status == Status.FINISHED && previous?.status != Status.FINISHED) {
-            events.insert(WatchEvent(itemId = item.id, at = now, type = EventType.FINISHED))
+        val written = eventsFor(item, previous, now)
+        events.insertAll(written)
+        SaveReceipt(itemId = item.id, previous = previous, eventIds = written.map { it.id })
+    }
+
+    override suspend fun undo(receipt: SaveReceipt) {
+        db.withTransaction {
+            events.deleteByIds(receipt.eventIds)
+            val previous = receipt.previous
+            if (previous == null) {
+                delete(receipt.itemId)
+            } else {
+                items.upsert(previous.toEntity())
+                stores.getValue(previous.kind).upsert(previous.id, previous.progress)
+            }
         }
     }
 
-    override suspend fun advanceProgress(id: String) = db.withTransaction {
-        val item = getItem(id) ?: return@withTransaction
-        val advance = item.progress.advanced() ?: return@withTransaction
-        val now = clock()
-        stores.getValue(item.kind).upsert(id, advance.progress)
-        items.upsert(item.copy(updatedAt = now).toEntity())
-        events.insert(WatchEvent(itemId = id, at = now, type = advance.event))
-    }
-
-    override suspend fun delete(id: String) {
-        val item = items.getActive(id) ?: return
-        items.upsert(item.copy(deleted = true, updatedAt = clock()))
+    override suspend fun delete(id: String): SaveReceipt? = db.withTransaction {
+        val previous = getItem(id) ?: return@withTransaction null
+        items.upsert(previous.copy(deleted = true, updatedAt = clock()).toEntity())
+        SaveReceipt(itemId = id, previous = previous, eventIds = emptyList())
     }
 }
 
 private const val WATCH_ITEM_TABLE = "WatchItem"
+
+/** Shared with the test fake: the events one save of [item] over [previous] records at [now]. */
+internal fun eventsFor(item: WatchItem, previous: WatchItem?, now: Long): List<WatchEvent> {
+    val gained = previous?.let { item.progress.gainedSince(it.progress) }
+    val types = buildList {
+        if (gained != null) repeat(gained.count) { add(gained.type) }
+        if (item.status == Status.FINISHED && previous?.status != Status.FINISHED) add(EventType.FINISHED)
+    }
+    return types.map { WatchEvent(itemId = item.id, at = now, type = it) }
+}
 
 private fun WatchItemEntity.toWatchItem(progress: Progress?) = WatchItem(
     id = id,
@@ -90,7 +108,6 @@ private fun WatchItemEntity.toWatchItem(progress: Progress?) = WatchItem(
     updatedAt = updatedAt,
     deleted = deleted,
     platform = platform,
-    rating = rating,
     notes = notes,
 )
 
@@ -103,6 +120,5 @@ private fun WatchItem.toEntity() = WatchItemEntity(
     updatedAt = updatedAt,
     deleted = deleted,
     platform = platform,
-    rating = rating,
     notes = notes,
 )

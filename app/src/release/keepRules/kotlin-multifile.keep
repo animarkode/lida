@@ -1,0 +1,5 @@
+# Kotlin's multifile facades (CollectionsKt, StringsKt, ...) are chains of package-private parts that
+# extend one another. With packageScope, R8 moved one part (CollectionsKt__IteratorsKt) out of
+# kotlin.collections but not its parent, and the release app died at startup with IllegalAccessError.
+# Kept names stop R8 from repackaging the parts; they are still shrunk and optimized.
+-keepnames class kotlin.**Kt__*

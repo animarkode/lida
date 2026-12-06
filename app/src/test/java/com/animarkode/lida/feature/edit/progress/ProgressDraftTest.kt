@@ -77,4 +77,24 @@ class ProgressDraftTest {
         assertEquals(1, unset.stepUp())
         assertEquals(6, 5.stepUp())
     }
+
+    @Test
+    fun series_seasonStep_restartsAtEpisode1AndClearsTime() {
+        assertEquals(SeriesDraft(3, 1, null), SeriesDraft(2, 7, 100).stepSeason(up = true))
+        assertEquals(SeriesDraft(1, 1, null), SeriesDraft(2, 7, 100).stepSeason(up = false))
+        assertEquals(SeriesDraft(1, 7, 100), SeriesDraft(1, 7, 100).stepSeason(up = false))
+    }
+
+    @Test
+    fun series_episodeStep_clearsTime() {
+        assertEquals(SeriesDraft(2, 8, null), SeriesDraft(2, 7, 100).stepEpisode(up = true))
+        assertEquals(SeriesDraft(2, 1, 100), SeriesDraft(2, 1, 100).stepEpisode(up = false))
+    }
+
+    @Test
+    fun manga_chapterStep_clearsPage() {
+        assertEquals(MangaDraft(2, 16, null), MangaDraft(2, 15, 12).stepChapter(up = true))
+        assertEquals(MangaDraft(3, 15, 12), MangaDraft(2, 15, 12).stepVolume(up = true))
+        assertEquals(MangaDraft(2, 15, 13), MangaDraft(2, 15, 12).stepPage(up = true))
+    }
 }

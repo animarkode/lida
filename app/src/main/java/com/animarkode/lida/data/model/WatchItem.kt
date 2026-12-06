@@ -14,8 +14,6 @@ data class WatchItem(
     val updatedAt: Long,
     val deleted: Boolean = false,
     val platform: String? = null,
-    /** 1-5, null = unrated. */
-    val rating: Int? = null,
     val notes: String? = null,
 ) {
     val kind: Kind get() = progress.kind

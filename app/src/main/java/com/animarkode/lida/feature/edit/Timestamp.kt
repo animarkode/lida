@@ -20,7 +20,9 @@ fun formatTimestamp(totalSeconds: Int): String {
     return if (h == 0) "%d:%02d".format(m, s) else "%d:%02d:%02d".format(h, m, s)
 }
 
-data class TimeParts(val hours: Int, val minutes: Int, val seconds: Int)
+data class TimeParts(val hours: Int, val minutes: Int, val seconds: Int) {
+    val totalSeconds: Int get() = hours * 3600 + minutes * 60 + seconds
+}
 
 /** Splits seconds (clamped to 0..[MAX_TIMESTAMP_SECONDS]) into hours, minutes and seconds. */
 fun splitTimestamp(totalSeconds: Int): TimeParts {
@@ -28,23 +30,12 @@ fun splitTimestamp(totalSeconds: Int): TimeParts {
     return TimeParts(t / 3600, t / 60 % 60, t % 60)
 }
 
-internal enum class TimecodeField { HOURS, MINUTES, SECONDS }
-
-/** Largest value one h/m/s box accepts. */
-internal val TimecodeField.max: Int get() = if (this == TimecodeField.HOURS) 99 else 59
-
 /**
- * New timecode after typing [text] into one h/m/s box: non-digits are ignored (unchanged),
- * blank is 0, and the value is capped at [TimecodeField.max]. Unset counts as 0.
+ * Text typed into one hours, minutes or seconds field: blank is 0, a leading zero falls away
+ * ("04" → 4), and anything that is not one or two digits up to [max] is rejected (null).
  */
-internal fun applyTimeField(seconds: Int?, field: TimecodeField, text: String): Int? {
-    if (!text.all(Char::isDigit)) return seconds
-    val value = minOf(text.takeLast(2).toIntOrNull() ?: 0, field.max)
-    val p = splitTimestamp(seconds ?: 0)
-    val next = when (field) {
-        TimecodeField.HOURS -> p.copy(hours = value)
-        TimecodeField.MINUTES -> p.copy(minutes = value)
-        TimecodeField.SECONDS -> p.copy(seconds = value)
-    }
-    return next.hours * 3600 + next.minutes * 60 + next.seconds
+fun parseTimePart(text: String, max: Int): Int? {
+    if (text.isEmpty()) return 0
+    if (text.length > 2 || !text.all(Char::isDigit)) return null
+    return text.toInt().takeIf { it <= max }
 }

@@ -78,21 +78,28 @@ class TimestampTest {
     }
 
     @Test
-    fun applyTimeField_setsOnePartAndCaps() {
-        assertEquals(3600, applyTimeField(null, TimecodeField.HOURS, "1"))
-        assertEquals(12 * 60, applyTimeField(null, TimecodeField.MINUTES, "12"))
-        assertEquals(59, applyTimeField(0, TimecodeField.SECONDS, "99"))
-        assertEquals(99 * 3600, applyTimeField(0, TimecodeField.HOURS, "99"))
+    fun timeParts_totalSeconds_isTheInverseOfSplit() {
+        assertEquals(4360, TimeParts(1, 12, 40).totalSeconds)
+        assertEquals(TimeParts(1, 12, 40), splitTimestamp(TimeParts(1, 12, 40).totalSeconds))
+        assertEquals(0, TimeParts(0, 0, 0).totalSeconds)
     }
 
     @Test
-    fun applyTimeField_keepsOtherPartsAndTreatsBlankAsZero() {
-        assertEquals(1 * 3600 + 40, applyTimeField(4360, TimecodeField.MINUTES, ""))
+    fun timePart_typedDigitsReplaceTheZero() {
+        assertEquals(4, parseTimePart("04", max = 59))
+        assertEquals(45, parseTimePart("45", max = 59))
     }
 
     @Test
-    fun applyTimeField_ignoresNonDigits() {
-        assertEquals(720, applyTimeField(720, TimecodeField.MINUTES, "12a"))
-        assertNull(applyTimeField(null, TimecodeField.MINUTES, "x"))
+    fun timePart_blankIsZero() {
+        assertEquals(0, parseTimePart("", max = 59))
+    }
+
+    @Test
+    fun timePart_tooBigOrNotADigit_isRejected() {
+        assertNull(parseTimePart("60", max = 59))
+        assertNull(parseTimePart("456", max = 99))
+        assertNull(parseTimePart("4:", max = 59))
+        assertEquals(99, parseTimePart("99", max = 99))
     }
 }
