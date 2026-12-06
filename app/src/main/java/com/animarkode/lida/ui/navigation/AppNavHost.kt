@@ -1,19 +1,6 @@
 package com.animarkode.lida.ui.navigation
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.material3.Surface
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.navigation.NavBackStackEntry
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -44,6 +31,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -73,7 +61,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.animarkode.lida.R
-import com.animarkode.lida.ui.theme.LidaMotion
 import com.animarkode.lida.data.model.enums.Kind
 import com.animarkode.lida.feature.edit.EditResult
 import com.animarkode.lida.feature.edit.EditSheet
@@ -102,14 +89,7 @@ private val Destinations = listOf(
     NavDestination(STATS, R.string.nav_stats, R.drawable.ic_stats),
 )
 
-
-/** +1 when moving to a tab on the right of the bar, -1 to the left, 0 otherwise. */
-private fun tabDirection(from: NavBackStackEntry, to: NavBackStackEntry): Int {
-    val order = Destinations.map { it.route }
-    val a = order.indexOf(from.destination.route)
-    val b = order.indexOf(to.destination.route)
-    return if (a < 0 || b < 0) 0 else (b - a).coerceIn(-1, 1)
-}
+private const val FADE_MS = 200
 
 /** Room the floating bar takes at the bottom: its 56dp, its 24dp margin and some air above it. */
 private val FloatingBarClearance = 120.dp
@@ -151,28 +131,16 @@ fun AppNavHost(undoViewModel: UndoViewModel = viewModel(factory = UndoViewModel.
         }
     }
 
-    val motion = LidaMotion
-    // A calm, short shift and no fade: the new screen settles in from a small offset towards the tab tapped,
-    // the old one steps aside the other way, both on a spring without overshoot.
-    val enter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-        val direction = tabDirection(initialState, targetState)
-        slideInHorizontally(motion.calmSpatialSpec()) { width -> direction * width / 10 }
-    }
-    val exit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-        val direction = tabDirection(initialState, targetState)
-        slideOutHorizontally(motion.calmSpatialSpec()) { width -> -direction * width / 10 }
-    }
-
     // A Surface rather than a bare background, so everything drawn here gets onSurface as its content colour.
     Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
                 startDestination = HOME,
-                enterTransition = enter,
-                exitTransition = exit,
-                popEnterTransition = enter,
-                popExitTransition = exit,
+                enterTransition = { fadeIn(tween(FADE_MS)) },
+                exitTransition = { fadeOut(tween(FADE_MS)) },
+                popEnterTransition = { fadeIn(tween(FADE_MS)) },
+                popExitTransition = { fadeOut(tween(FADE_MS)) },
                 modifier = Modifier.fillMaxSize(),
             ) {
                 composable(HOME) {
@@ -197,11 +165,7 @@ fun AppNavHost(undoViewModel: UndoViewModel = viewModel(factory = UndoViewModel.
                     .background(Brush.verticalGradient(0f to Color.Transparent, 0.7f to MaterialTheme.colorScheme.surface)),
             )
 
-            AnimatedVisibility(
-                visible = menuOpen,
-                enter = fadeIn(motion.defaultEffectsSpec()),
-                exit = fadeOut(motion.fastEffectsSpec()),
-            ) {
+            if (menuOpen) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -212,9 +176,8 @@ fun AppNavHost(undoViewModel: UndoViewModel = viewModel(factory = UndoViewModel.
 
             AnimatedVisibility(
                 visible = menuOpen,
-                // The items bring their own staggered motion; the container only keeps them composed until they leave.
-                enter = EnterTransition.None,
-                exit = ExitTransition.None,
+                enter = fadeIn() + scaleIn(transformOrigin = TransformOrigin(1f, 1f)),
+                exit = fadeOut() + scaleOut(transformOrigin = TransformOrigin(1f, 1f)),
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 57.dp, bottom = systemBottom + 92.dp),
             ) {
                 AddMenu(onPick = { kind ->
@@ -259,10 +222,7 @@ fun AppNavHost(undoViewModel: UndoViewModel = viewModel(factory = UndoViewModel.
 /** On Home the button adds the kind shown there; elsewhere it opens the kind menu. */
 @Composable
 private fun AddButton(onHome: Boolean, homeKind: Kind, menuOpen: Boolean, onAdd: (Kind) -> Unit, onToggleMenu: () -> Unit) {
-    val motion = LidaMotion
-    val radius by animateDpAsState(if (menuOpen) 28.dp else 16.dp, motion.fastSpatialSpec(), label = "fabRadius")
-    // The plus turns into a cross (a plus at 45°); the extra half turn gives the spring something to play with.
-    val rotation by animateFloatAsState(if (menuOpen) 135f else 0f, motion.defaultSpatialSpec(), label = "fabRotation")
+    val radius by animateDpAsState(if (menuOpen) 28.dp else 16.dp, label = "fabRadius")
     val description = when {
         onHome -> stringResource(homeKind.ui().addLabel)
         menuOpen -> stringResource(R.string.add_menu_close)
@@ -277,36 +237,23 @@ private fun AddButton(onHome: Boolean, homeKind: Kind, menuOpen: Boolean, onAdd:
         modifier = Modifier.testTag(ADD_BUTTON_TAG),
     ) {
         Icon(
-            painterResource(R.drawable.ic_add),
+            painterResource(if (menuOpen) R.drawable.ic_close else R.drawable.ic_add),
             contentDescription = description,
-            modifier = Modifier.graphicsLayer { rotationZ = rotation },
         )
     }
 }
 
-/** The kind menu above the add button. Items rise from the button one after another, nearest first. */
 @Composable
-private fun AnimatedVisibilityScope.AddMenu(onPick: (Kind) -> Unit) {
-    val kinds = listOf(Kind.SERIES, Kind.MOVIE, Kind.MANGA)
+private fun AddMenu(onPick: (Kind) -> Unit) {
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        kinds.forEachIndexed { index, kind ->
-            // Items grow out of the add button; the farther ones on softer springs, so they arrive one after
-            // another without timed delays. Scale and position only, no fading.
-            val fromButton = kinds.lastIndex - index
-            val stiffness = 900f / (1 + fromButton)
-            val itemMotion = Modifier.animateEnterExit(
-                enter = scaleIn(spring(dampingRatio = 0.7f, stiffness = stiffness), initialScale = 0f, transformOrigin = TransformOrigin(1f, 1f)) +
-                    slideInVertically(spring(dampingRatio = 0.75f, stiffness = stiffness)) { height -> height * (fromButton + 1) },
-                exit = scaleOut(LidaMotion.fastSpatialSpec(), targetScale = 0f, transformOrigin = TransformOrigin(1f, 1f)) +
-                    slideOutVertically(LidaMotion.fastSpatialSpec()) { height -> height * (fromButton + 1) },
-            )
+        listOf(Kind.SERIES, Kind.MOVIE, Kind.MANGA).forEach { kind ->
             val label = stringResource(kind.ui().label)
             // The extended FAB keeps its text out of the semantics tree, so the item is named explicitly.
             ExtendedFloatingActionButton(
                 onClick = { onPick(kind) },
                 icon = { Icon(painterResource(kind.ui().icon), contentDescription = null, modifier = Modifier.size(24.dp)) },
                 text = { Text(label) },
-                modifier = itemMotion.semantics { contentDescription = label },
+                modifier = Modifier.semantics { contentDescription = label },
             )
         }
     }

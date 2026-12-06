@@ -3,9 +3,6 @@ package com.animarkode.lida.ui.components
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -17,15 +14,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -50,7 +44,7 @@ private val ItemGap = 4.dp
 
 /**
  * The design's floating pill: icon-only destinations, the current one on a tonal pill. The pill glides from
- * tab to tab without overshoot and the chosen icon grows slightly; nothing fades.
+ * tab to tab without overshoot; nothing else moves.
  * Each destination is a selectable tab named by its label.
  */
 @Composable
@@ -105,40 +99,19 @@ fun FloatingNavBar(
 @Composable
 private fun NavItem(destination: NavDestination, selected: Boolean, onClick: () -> Unit) {
     val label = stringResource(destination.label)
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
     val iconColor = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-    val scale by animateFloatAsState(
-        targetValue = when {
-            pressed -> 0.85f
-            selected -> 1.1f
-            else -> 1f
-        },
-        animationSpec = LidaMotion.calmSpatialSpec(),
-        label = "navIconScale",
-    )
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(ItemWidth, ItemHeight)
             .clip(CircleShape)
-            .selectable(
-                selected = selected,
-                interactionSource = interaction,
-                indication = ripple(),
-                role = Role.Tab,
-                onClick = onClick,
-            )
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .semantics { contentDescription = label },
     ) {
         Icon(
             painterResource(destination.icon),
             contentDescription = null,
             tint = iconColor,
-            modifier = Modifier.graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
         )
     }
 }
