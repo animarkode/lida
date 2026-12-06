@@ -29,3 +29,13 @@ fun splitTimestamp(totalSeconds: Int): TimeParts {
     val t = totalSeconds.coerceIn(0, MAX_TIMESTAMP_SECONDS)
     return TimeParts(t / 3600, t / 60 % 60, t % 60)
 }
+
+/**
+ * Text typed into one hours, minutes or seconds field: blank is 0, a leading zero falls away
+ * ("04" → 4), and anything that is not one or two digits up to [max] is rejected (null).
+ */
+fun parseTimePart(text: String, max: Int): Int? {
+    if (text.isEmpty()) return 0
+    if (text.length > 2 || !text.all(Char::isDigit)) return null
+    return text.toInt().takeIf { it <= max }
+}

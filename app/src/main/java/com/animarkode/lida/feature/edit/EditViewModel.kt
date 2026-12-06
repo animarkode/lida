@@ -76,7 +76,7 @@ class EditViewModel(
     /** A stepper or clear changed the draft. */
     fun onDraftChange(draft: ProgressDraft) = _uiState.update { it.copy(draft = draft) }
 
-    /** The timecode wheels moved; zero means no time. Ignored for drafts without a timecode. */
+    /** A timecode field changed; zero means no time. Ignored for drafts without a timecode. */
     fun onTimeSeconds(seconds: Int) = _uiState.update { state ->
         val draft = state.draft as? TimedDraft ?: return@update state
         state.copy(draft = draft.withTime(seconds.coerceIn(0, MAX_TIMESTAMP_SECONDS).takeIf { it > 0 }))

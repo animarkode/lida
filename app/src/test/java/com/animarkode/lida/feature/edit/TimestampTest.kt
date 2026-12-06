@@ -83,4 +83,23 @@ class TimestampTest {
         assertEquals(TimeParts(1, 12, 40), splitTimestamp(TimeParts(1, 12, 40).totalSeconds))
         assertEquals(0, TimeParts(0, 0, 0).totalSeconds)
     }
+
+    @Test
+    fun timePart_typedDigitsReplaceTheZero() {
+        assertEquals(4, parseTimePart("04", max = 59))
+        assertEquals(45, parseTimePart("45", max = 59))
+    }
+
+    @Test
+    fun timePart_blankIsZero() {
+        assertEquals(0, parseTimePart("", max = 59))
+    }
+
+    @Test
+    fun timePart_tooBigOrNotADigit_isRejected() {
+        assertNull(parseTimePart("60", max = 59))
+        assertNull(parseTimePart("456", max = 99))
+        assertNull(parseTimePart("4:", max = 59))
+        assertEquals(99, parseTimePart("99", max = 99))
+    }
 }

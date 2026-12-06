@@ -229,7 +229,7 @@ private fun ProgressCard(state: EditUiState, onDraftChange: (ProgressDraft) -> U
     }
 }
 
-/** "Stopped at" with its clear button, and the time as three wheels below. */
+/** "Stopped at" with its clear button, and the time as three fields below. */
 @Composable
 private fun TimeRow(seconds: Int, onTimeSeconds: (Int) -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surface) {
@@ -238,7 +238,7 @@ private fun TimeRow(seconds: Int, onTimeSeconds: (Int) -> Unit) {
                 Text(stringResource(R.string.field_stopped_at), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 ClearButton(stringResource(R.string.time_clear)) { onTimeSeconds(0) }
             }
-            TimeWheels(seconds, onTimeSeconds, modifier = Modifier.padding(end = 14.dp))
+            TimeFields(seconds, onTimeSeconds, modifier = Modifier.padding(end = 14.dp))
         }
     }
 }
