@@ -64,7 +64,9 @@
     <string name="platform_hint">np. Netflix</string>
     <string name="field_notes">Notatki</string>
     <string name="notes_hint">Co warto zapamiętać</string>
-    <string name="time_hint">Wpisuj tylko cyfry, np. 11240 dla 1:12:40</string>
+    <string name="time_hours">Godziny</string>
+    <string name="time_minutes">Minuty</string>
+    <string name="time_seconds">Sekundy</string>
     <string name="season_decrease">Zmniejsz sezon</string>
     <string name="season_increase">Zwiększ sezon</string>
     <string name="season_clear">Wyczyść sezon</string>

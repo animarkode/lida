@@ -20,40 +20,12 @@ fun formatTimestamp(totalSeconds: Int): String {
     return if (h == 0) "%d:%02d".format(m, s) else "%d:%02d:%02d".format(h, m, s)
 }
 
-data class TimeParts(val hours: Int, val minutes: Int, val seconds: Int)
+data class TimeParts(val hours: Int, val minutes: Int, val seconds: Int) {
+    val totalSeconds: Int get() = hours * 3600 + minutes * 60 + seconds
+}
 
 /** Splits seconds (clamped to 0..[MAX_TIMESTAMP_SECONDS]) into hours, minutes and seconds. */
 fun splitTimestamp(totalSeconds: Int): TimeParts {
     val t = totalSeconds.coerceIn(0, MAX_TIMESTAMP_SECONDS)
     return TimeParts(t / 3600, t / 60 % 60, t % 60)
 }
-
-/** Longest digit string the timecode field takes: HHMMSS. */
-private const val MAX_TIME_DIGITS = 6
-
-/** Typed timecode digits, read from the right as H…MMSS (minutes and seconds capped at 59); null for blank. */
-fun digitsToSeconds(digits: String): Int? {
-    if (digits.isEmpty()) return null
-    val padded = digits.takeLast(MAX_TIME_DIGITS).padStart(MAX_TIME_DIGITS, '0')
-    val hours = padded.substring(0, 2).toInt()
-    val minutes = minOf(padded.substring(2, 4).toInt(), 59)
-    val seconds = minOf(padded.substring(4, 6).toInt(), 59)
-    return hours * 3600 + minutes * 60 + seconds
-}
-
-/** The digits [digitsToSeconds] reads back as [seconds]; blank for none or zero. */
-fun secondsToDigits(seconds: Int?): String {
-    if (seconds == null || seconds <= 0) return ""
-    val (h, m, s) = splitTimestamp(seconds)
-    return (h * 10_000 + m * 100 + s).toString()
-}
-
-/** "11240" → "1:12:40": digits padded to at least H:MM:SS. */
-fun formatDigits(digits: String): String {
-    val padded = digits.padStart(5, '0')
-    return "${padded.dropLast(4)}:${padded.takeLast(4).take(2)}:${padded.takeLast(2)}"
-}
-
-/** Keeps digits only, drops leading zeros; null when the result is longer than a timecode can be. */
-internal fun cleanTimeDigits(text: String): String? =
-    text.filter(Char::isDigit).trimStart('0').takeIf { it.length <= MAX_TIME_DIGITS }

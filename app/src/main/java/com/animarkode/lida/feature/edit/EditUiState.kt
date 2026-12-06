@@ -22,8 +22,6 @@ data class EditUiState(
     val title: String = "",
     val status: Status = Status.WATCHING,
     val draft: ProgressDraft = SeriesDraft(season = 1, episode = 1, timestampSeconds = null),
-    /** What the timecode field shows, as typed digits (see [digitsToSeconds]). */
-    val timeDigits: String = "",
     val platform: String = "",
     val notes: String = "",
     /** The stored values of an existing item, for "Was …" and Reset. */

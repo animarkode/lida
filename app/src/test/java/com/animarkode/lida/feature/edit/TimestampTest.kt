@@ -78,30 +78,9 @@ class TimestampTest {
     }
 
     @Test
-    fun digitsToSeconds_readsHoursMinutesSecondsFromTheRight() {
-        assertEquals(4360, digitsToSeconds("11240"))
-        assertEquals(1450, digitsToSeconds("2410"))
-        assertEquals(5, digitsToSeconds("5"))
-        assertNull(digitsToSeconds(""))
-    }
-
-    @Test
-    fun digitsToSeconds_capsMinutesAndSecondsAt59() {
-        assertEquals(59 * 60 + 59, digitsToSeconds("9999"))
-    }
-
-    @Test
-    fun secondsToDigits_isTheInverse() {
-        assertEquals("11240", secondsToDigits(4360))
-        assertEquals("2410", secondsToDigits(1450))
-        assertEquals("", secondsToDigits(null))
-        assertEquals("", secondsToDigits(0))
-    }
-
-    @Test
-    fun formatDigits_padsToHMmSs() {
-        assertEquals("1:12:40", formatDigits("11240"))
-        assertEquals("0:24:10", formatDigits("2410"))
-        assertEquals("12:00:00", formatDigits("120000"))
+    fun timeParts_totalSeconds_isTheInverseOfSplit() {
+        assertEquals(4360, TimeParts(1, 12, 40).totalSeconds)
+        assertEquals(TimeParts(1, 12, 40), splitTimestamp(TimeParts(1, 12, 40).totalSeconds))
+        assertEquals(0, TimeParts(0, 0, 0).totalSeconds)
     }
 }

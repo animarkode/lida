@@ -64,7 +64,9 @@
     <string name="platform_hint">напр. Netflix</string>
     <string name="field_notes">Нотатки</string>
     <string name="notes_hint">Що варто пам\'ятати</string>
-    <string name="time_hint">Вводь лише цифри, напр. 11240 для 1:12:40</string>
+    <string name="time_hours">Години</string>
+    <string name="time_minutes">Хвилини</string>
+    <string name="time_seconds">Секунди</string>
     <string name="season_decrease">Зменшити сезон</string>
     <string name="season_increase">Збільшити сезон</string>
     <string name="season_clear">Очистити сезон</string>

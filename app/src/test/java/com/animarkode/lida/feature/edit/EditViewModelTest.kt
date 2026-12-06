@@ -179,45 +179,40 @@ class EditViewModelTest {
     // Timecode
 
     @Test
-    fun onTimeDigits_readsTheLastTwoDigitsAsSeconds() {
+    fun onTimeSeconds_setsTheDraftTime() {
         val vm = newVm(FakeWatchRepository())
-        vm.onTimeDigits("11240")
-        assertEquals("11240", vm.state.timeDigits)
+        vm.onTimeSeconds(4360)
         assertEquals(4360, vm.time)
     }
 
     @Test
-    fun onTimeDigits_dropsNonDigitsAndLeadingZeros_andCapsAtSixDigits() {
+    fun onTimeSeconds_zeroClearsTheTime() {
         val vm = newVm(FakeWatchRepository())
-        vm.onTimeDigits("0:24:10")
-        assertEquals("2410", vm.state.timeDigits)
-        assertEquals(1450, vm.time)
-        vm.onTimeDigits("1234567")
-        assertEquals("2410", vm.state.timeDigits)
-    }
-
-    @Test
-    fun onTimeDigits_blankClearsTheTime() {
-        val vm = newVm(FakeWatchRepository())
-        vm.onTimeDigits("2410")
-        vm.onTimeDigits("")
+        vm.onTimeSeconds(1450)
+        vm.onTimeSeconds(0)
         assertNull(vm.time)
     }
 
     @Test
-    fun storedTimestamp_loadsAsDigits() {
-        val item = severance.copy(progress = SeriesProgress(1, 3, "1:12:40"))
-        val vm = editVm(FakeWatchRepository(listOf(item)), item.id)
-        assertEquals("11240", vm.state.timeDigits)
-        assertEquals(4360, vm.time)
+    fun onTimeSeconds_capsAtTheLargestTimestamp() {
+        val vm = newVm(FakeWatchRepository())
+        vm.onTimeSeconds(MAX_TIMESTAMP_SECONDS + 1)
+        assertEquals(MAX_TIMESTAMP_SECONDS, vm.time)
     }
 
     @Test
-    fun onReset_restoresTheTimeDigits() {
+    fun onTimeSeconds_isIgnoredForDraftsWithoutATime() {
+        val vm = newVm(FakeWatchRepository(), "MANGA")
+        vm.onTimeSeconds(60)
+        assertEquals(MangaDraft(1, 1, null), vm.state.draft)
+    }
+
+    @Test
+    fun onReset_restoresTheTime() {
         val item = severance.copy(progress = SeriesProgress(1, 3, "24:10"))
         val vm = editVm(FakeWatchRepository(listOf(item)), item.id)
-        vm.onTimeDigits("3000")
+        vm.onTimeSeconds(1800)
         vm.onReset()
-        assertEquals("2410", vm.state.timeDigits)
+        assertEquals(1450, vm.time)
     }
 }

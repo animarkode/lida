@@ -64,7 +64,9 @@
     <string name="platform_hint">e.g. Netflix</string>
     <string name="field_notes">Notes</string>
     <string name="notes_hint">Anything to remember</string>
-    <string name="time_hint">Type digits only, for example 11240 for 1:12:40</string>
+    <string name="time_hours">Hours</string>
+    <string name="time_minutes">Minutes</string>
+    <string name="time_seconds">Seconds</string>
     <string name="season_decrease">Decrease season</string>
     <string name="season_increase">Increase season</string>
     <string name="season_clear">Clear season</string>

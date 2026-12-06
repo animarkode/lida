@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -27,7 +25,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,12 +44,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.DEFAULT_ARGS_KEY
@@ -73,7 +66,6 @@ import com.animarkode.lida.ui.components.PillChip
 import com.animarkode.lida.ui.kind.label
 import com.animarkode.lida.ui.kind.ui
 import com.animarkode.lida.ui.theme.SegmentShape
-import com.animarkode.lida.ui.theme.numberTile
 
 /**
  * The add/edit bottom sheet. Pass [id] to edit that item, or [kind] to add one. [key] must be new for every
@@ -101,7 +93,7 @@ fun EditSheet(id: String?, kind: Kind?, key: String, onDone: (EditResult?) -> Un
         onNotesChange = viewModel::onNotesChange,
         onStatusChange = viewModel::onStatusChange,
         onDraftChange = viewModel::onDraftChange,
-        onTimeDigits = viewModel::onTimeDigits,
+        onTimeSeconds = viewModel::onTimeSeconds,
         onReset = viewModel::onReset,
         onSave = viewModel::save,
         onDelete = viewModel::delete,
@@ -118,7 +110,7 @@ fun EditSheetContent(
     onNotesChange: (String) -> Unit,
     onStatusChange: (Status) -> Unit,
     onDraftChange: (ProgressDraft) -> Unit,
-    onTimeDigits: (String) -> Unit,
+    onTimeSeconds: (Int) -> Unit,
     onReset: () -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
@@ -149,7 +141,7 @@ fun EditSheetContent(
                     capitalize = true,
                 )
             }
-            ProgressCard(state, onDraftChange, onTimeDigits)
+            ProgressCard(state, onDraftChange, onTimeSeconds)
             StatusChips(state.status, sheetKind, onStatusChange)
             if (state.isNew) {
                 if (kindUi.hasPlatform) {
@@ -229,42 +221,24 @@ private fun Header(state: EditUiState, kind: Kind, onDelete: () -> Unit, onClose
 
 /** Steppers and the timecode as one grouped card. */
 @Composable
-private fun ProgressCard(state: EditUiState, onDraftChange: (ProgressDraft) -> Unit, onTimeDigits: (String) -> Unit) {
+private fun ProgressCard(state: EditUiState, onDraftChange: (ProgressDraft) -> Unit, onTimeSeconds: (Int) -> Unit) {
     Column(modifier = Modifier.clip(RoundedCornerShape(20.dp)), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         ProgressSteppers(state.draft, onDraftChange)
-        if (state.draft is TimedDraft) TimeRow(state.timeDigits, onTimeDigits)
+        val draft = state.draft
+        if (draft is TimedDraft) TimeRow(draft.timestampSeconds ?: 0, onTimeSeconds)
     }
 }
 
+/** "Stopped at" with its clear button, and the time as three wheels below. */
 @Composable
-private fun TimeRow(digits: String, onTimeDigits: (String) -> Unit) {
-    val label = stringResource(R.string.field_stopped_at)
-    val hint = stringResource(R.string.time_hint)
-    val shown = if (digits.isEmpty()) "" else formatDigits(digits)
+private fun TimeRow(seconds: Int, onTimeSeconds: (Int) -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surface) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            OutlinedTextField(
-                // The caret stays at the end: digits are typed and erased from the right.
-                value = TextFieldValue(shown, selection = TextRange(shown.length)),
-                onValueChange = { onTimeDigits(it.text) },
-                placeholder = { Text("0:00:00", style = MaterialTheme.typography.numberTile, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
-                textStyle = MaterialTheme.typography.numberTile.copy(textAlign = TextAlign.Center),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                shape = CircleShape,
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    unfocusedBorderColor = Color.Transparent,
-                ),
-                modifier = Modifier.width(168.dp).semantics { contentDescription = "$label. $hint" },
-            )
-            ClearButton(stringResource(R.string.time_clear)) { onTimeDigits("") }
+        Column(modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 6.dp, top = 10.dp, bottom = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.field_stopped_at), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                ClearButton(stringResource(R.string.time_clear)) { onTimeSeconds(0) }
+            }
+            TimeWheels(seconds, onTimeSeconds, modifier = Modifier.padding(end = 14.dp))
         }
     }
 }

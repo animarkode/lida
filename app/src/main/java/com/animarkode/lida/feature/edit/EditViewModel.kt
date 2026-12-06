@@ -55,7 +55,6 @@ class EditViewModel(
                         title = item.title,
                         status = item.status,
                         draft = draft,
-                        timeDigits = draft.timeDigits(),
                         platform = item.platform.orEmpty(),
                         notes = item.notes.orEmpty(),
                         originalDraft = draft,
@@ -74,20 +73,19 @@ class EditViewModel(
 
     fun onStatusChange(value: Status) = _uiState.update { it.copy(status = value) }
 
-    /** A stepper or clear changed the draft; its timecode field follows the draft. */
-    fun onDraftChange(draft: ProgressDraft) = _uiState.update { it.copy(draft = draft, timeDigits = draft.timeDigits()) }
+    /** A stepper or clear changed the draft. */
+    fun onDraftChange(draft: ProgressDraft) = _uiState.update { it.copy(draft = draft) }
 
-    /** Typed timecode text; see [cleanTimeDigits]. Ignored for drafts without a timecode or when too long. */
-    fun onTimeDigits(text: String) = _uiState.update { state ->
+    /** The timecode wheels moved; zero means no time. Ignored for drafts without a timecode. */
+    fun onTimeSeconds(seconds: Int) = _uiState.update { state ->
         val draft = state.draft as? TimedDraft ?: return@update state
-        val digits = cleanTimeDigits(text) ?: return@update state
-        state.copy(draft = draft.withTime(digitsToSeconds(digits)), timeDigits = digits)
+        state.copy(draft = draft.withTime(seconds.coerceIn(0, MAX_TIMESTAMP_SECONDS).takeIf { it > 0 }))
     }
 
     /** Puts back the stored progress and status of an existing item. */
     fun onReset() = _uiState.update { state ->
         val draft = state.originalDraft ?: return@update state
-        state.copy(draft = draft, timeDigits = draft.timeDigits(), status = state.originalStatus ?: state.status)
+        state.copy(draft = draft, status = state.originalStatus ?: state.status)
     }
 
     fun save() {
@@ -136,5 +134,3 @@ class EditViewModel(
         }
     }
 }
-
-private fun ProgressDraft.timeDigits(): String = secondsToDigits((this as? TimedDraft)?.timestampSeconds)
